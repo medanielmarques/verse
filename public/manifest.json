@@ -1,6 +1,6 @@
 {
   "short_name": "Verse",
-  "name": "Verse - Lyrics Card Generator",
+  "name": "Verse - Turn lyrics into cards",
   "icons": [
     {
       "src": "favicon.svg",
@@ -10,6 +10,6 @@
   ],
   "start_url": ".",
   "display": "standalone",
-  "theme_color": "#09090B",
-  "background_color": "#09090B"
+  "theme_color": "#FAF9F7",
+  "background_color": "#FAF9F7"
 }

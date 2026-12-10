@@ -1,15 +1,14 @@
-import { TanStackDevtools } from "@tanstack/react-devtools";
 import type { QueryClient } from "@tanstack/react-query";
 import {
 	createRootRouteWithContext,
 	HeadContent,
 	Scripts,
 } from "@tanstack/react-router";
-import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { Analytics } from "@vercel/analytics/react";
 import { NuqsAdapter } from "nuqs/adapters/tanstack-router";
+import { lazy, Suspense } from "react";
 import Header from "#/components/Header";
-import TanStackQueryDevtools from "#/integrations/tanstack-query/devtools";
+import { Toaster } from "#/components/Toast";
 import TanStackQueryProvider from "#/integrations/tanstack-query/root-provider";
 import appCss from "#/styles.css?url";
 
@@ -17,39 +16,41 @@ interface MyRouterContext {
 	queryClient: QueryClient;
 }
 
+const DESCRIPTION =
+	"Find a song, tap the lines you love and download a lyric card that's ready to post.";
+
+const Devtools = import.meta.env.DEV
+	? lazy(() => import("#/integrations/tanstack-query/devtools-panel"))
+	: () => null;
+
 export const Route = createRootRouteWithContext<MyRouterContext>()({
 	head: () => ({
 		meta: [
-			{
-				charSet: "utf-8",
-			},
+			{ charSet: "utf-8" },
 			{
 				name: "viewport",
-				content: "width=device-width, initial-scale=1",
+				content: "width=device-width, initial-scale=1, viewport-fit=cover",
+			},
+			{ title: "Verse · Turn lyrics into cards" },
+			{ name: "description", content: DESCRIPTION },
+			{
+				name: "theme-color",
+				content: "#FAF9F7",
+				media: "(prefers-color-scheme: light)",
 			},
 			{
-				title: "Verse",
+				name: "theme-color",
+				content: "#121110",
+				media: "(prefers-color-scheme: dark)",
 			},
+			{ property: "og:title", content: "Verse · Turn lyrics into cards" },
+			{ property: "og:description", content: DESCRIPTION },
+			{ property: "og:type", content: "website" },
 		],
 		links: [
-			{
-				rel: "icon",
-				type: "image/svg+xml",
-				href: "/favicon.svg",
-			},
-			{
-				rel: "stylesheet",
-				href: appCss,
-			},
-			{
-				rel: "preconnect",
-				href: "https://fonts.googleapis.com",
-			},
-			{
-				rel: "preconnect",
-				href: "https://fonts.gstatic.com",
-				crossOrigin: "anonymous",
-			},
+			{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+			{ rel: "manifest", href: "/manifest.json" },
+			{ rel: "stylesheet", href: appCss },
 		],
 	}),
 	shellComponent: RootDocument,
@@ -61,23 +62,15 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 			<head>
 				<HeadContent />
 			</head>
-			<body className="font-sans antialiased wrap-anywhere bg-[#09090B] text-[#FAFAFA]">
+			<body className="min-h-dvh bg-canvas font-sans text-ink antialiased">
 				<TanStackQueryProvider>
 					<NuqsAdapter>
 						<Header />
 						{children}
-						<TanStackDevtools
-							config={{
-								position: "bottom-right",
-							}}
-							plugins={[
-								{
-									name: "Tanstack Router",
-									render: <TanStackRouterDevtoolsPanel />,
-								},
-								TanStackQueryDevtools,
-							]}
-						/>
+						<Toaster />
+						<Suspense>
+							<Devtools />
+						</Suspense>
 					</NuqsAdapter>
 				</TanStackQueryProvider>
 				<Analytics />

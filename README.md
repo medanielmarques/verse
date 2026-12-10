@@ -1,15 +1,13 @@
 # Verse
 
-**Lyrics to image.** Search for songs, pick your favorite verses, and generate shareable lyric cards as PNG images.
+**Turn lyrics into cards.** Find a song, tap the lines you love and download a card that's ready to post.
 
 ## What it does
 
-Verse lets you:
-
-1. **Search** — Find songs by name via the [lrclib.net](https://lrclib.net) lyrics API
-2. **Select** — Choose a song and highlight the verses you want
-3. **Generate** — Create a clean, minimal lyric card with artist and track attribution
-4. **Download** — Save the card as a PNG image
+1. **Search** as you type, powered by the [lrclib.net](https://lrclib.net) lyrics API. Duplicates and songs without lyrics are filtered out.
+2. **Pick lines** with a live preview next to the lyrics. Shift-click selects a range and tapping a section name like "Chorus" grabs the whole section.
+3. **Style it** with five looks (Paper, Ink, Album, Tint and Poster). Album and Tint use the song's cover art.
+4. **Export** a 1080px PNG in Square (1:1), Portrait (4:5) or Story (9:16). Copy it, share it from your phone or copy a link to the card.
 
 ## Tech stack
 
@@ -17,7 +15,7 @@ Verse lets you:
 - **Routing:** TanStack Router
 - **Data:** TanStack Query
 - **Styling:** Tailwind CSS v4
-- **Animation:** Framer Motion
+- **Image export:** html-to-image with self-hosted fonts (Fontsource)
 - **Package manager:** [bun](https://bun.sh)
 
 ## Getting started
@@ -50,8 +48,9 @@ bun run preview
 
 ```
 src/
-├── components/     # LyricsSearch, CardPreview, Header, Footer
+├── components/     # SongSearch, LyricsPicker, Card, CardEditor, Header
 ├── integrations/   # TanStack Query setup
+├── lib/            # Lyrics parsing, card styles, export, API clients
 ├── routes/         # TanStack Router file-based routes
 └── styles.css      # Tailwind entry
 ```

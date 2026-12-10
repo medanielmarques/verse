@@ -1,0 +1,318 @@
+import { Check, Copy, Download, Link2, Loader2, Share } from "lucide-react";
+import { useRef, useState } from "react";
+import { ScaledCard } from "#/components/ScaledCard";
+import { toast } from "#/components/Toast";
+import type { AlbumArt } from "#/lib/album-art";
+import {
+	CARD_FORMATS,
+	CARD_STYLES,
+	type CardFormatId,
+	type CardStyleId,
+	FONT_STACKS,
+	getCardStyle,
+	resolveLook,
+} from "#/lib/card-styles";
+import {
+	canCopyImage,
+	canShareFiles,
+	copyImage,
+	downloadBlob,
+	renderCard,
+	shareImage,
+} from "#/lib/export-card";
+import { useMounted } from "#/lib/hooks";
+import { cardFileName } from "#/lib/lyrics";
+
+export interface EditorSettings {
+	style: CardStyleId;
+	format: CardFormatId;
+	credits: boolean;
+}
+
+interface CardEditorProps {
+	song: { trackName: string; artistName: string };
+	groups: string[][];
+	art: AlbumArt | null;
+	settings: EditorSettings;
+	onSettingsChange?: (next: Partial<EditorSettings>) => void;
+	shareUrl?: string;
+	previewMaxHeight: number;
+	/** Hides the style and format controls, as on a shared card page. */
+	readOnly?: boolean;
+}
+
+type Busy = "download" | "copy" | "share" | null;
+
+export function CardEditor({
+	song,
+	groups,
+	art,
+	settings,
+	onSettingsChange,
+	shareUrl,
+	previewMaxHeight,
+	readOnly = false,
+}: CardEditorProps) {
+	const cardRef = useRef<HTMLDivElement>(null);
+	const [busy, setBusy] = useState<Busy>(null);
+	const [linkCopied, setLinkCopied] = useState(false);
+	const style = getCardStyle(settings.style);
+	const size = CARD_FORMATS[settings.format];
+	const empty = groups.length === 0;
+	const fileName = cardFileName(song);
+	const mounted = useMounted();
+	const share = mounted && canShareFiles();
+	const copy = mounted && canCopyImage();
+
+	function render() {
+		if (!cardRef.current) throw new Error("Card not ready");
+		return renderCard(cardRef.current, size);
+	}
+
+	async function run(kind: Exclude<Busy, null>, task: () => Promise<void>) {
+		if (busy) return;
+		setBusy(kind);
+		try {
+			await task();
+		} catch (error) {
+			if (error instanceof DOMException && error.name === "AbortError") return;
+			console.error(error);
+			toast(
+				kind === "copy"
+					? "Couldn't copy the image. Try downloading it."
+					: "Something went wrong. Please try again.",
+				"error",
+			);
+		} finally {
+			setBusy(null);
+		}
+	}
+
+	const handleDownload = () =>
+		run("download", async () => downloadBlob(await render(), fileName));
+
+	const handleCopy = () =>
+		run("copy", async () => {
+			await copyImage(render());
+			toast("Image copied");
+		});
+
+	const handleShare = () =>
+		run("share", async () =>
+			shareImage(
+				await render(),
+				fileName,
+				`${song.trackName} by ${song.artistName}`,
+			),
+		);
+
+	async function handleCopyLink() {
+		if (!shareUrl) return;
+		try {
+			await navigator.clipboard.writeText(shareUrl);
+			setLinkCopied(true);
+			toast("Link copied");
+			setTimeout(() => setLinkCopied(false), 1600);
+		} catch {
+			toast("Couldn't copy the link", "error");
+		}
+	}
+
+	return (
+		<div className="flex flex-col gap-5">
+			{empty ? (
+				<div
+					className="mx-auto flex w-full items-center justify-center rounded-xl border border-dashed border-line bg-surface/60 p-8 text-center text-sm text-muted"
+					style={{
+						aspectRatio: `${size.width} / ${size.height}`,
+						maxHeight: previewMaxHeight,
+						maxWidth: (previewMaxHeight * size.width) / size.height,
+					}}
+				>
+					Tap the lines you love.
+					<br />
+					They'll show up here.
+				</div>
+			) : (
+				<ScaledCard
+					ref={cardRef}
+					groups={groups}
+					song={song}
+					style={style}
+					format={settings.format}
+					credits={settings.credits}
+					art={art}
+					maxHeight={previewMaxHeight}
+				/>
+			)}
+
+			{!readOnly && onSettingsChange && (
+				<div className="flex flex-col gap-4">
+					<fieldset className="m-0 grid min-w-0 grid-cols-5 gap-2 border-0 p-0">
+						<legend className="sr-only">Card style</legend>
+						{CARD_STYLES.map((option) => {
+							const look = resolveLook(option, art);
+							const selected = option.id === settings.style;
+							return (
+								<button
+									key={option.id}
+									type="button"
+									aria-pressed={selected}
+									onClick={() => onSettingsChange({ style: option.id })}
+									className="group flex cursor-pointer flex-col items-center gap-1.5"
+								>
+									<span
+										className={`relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg text-lg ring-offset-2 ring-offset-canvas transition-shadow ${
+											selected
+												? "ring-2 ring-ink"
+												: "ring-1 ring-line group-hover:ring-faint"
+										}`}
+										style={{
+											background: look.background,
+											color: look.text,
+											fontFamily: FONT_STACKS[option.font],
+											fontWeight: option.weight,
+										}}
+									>
+										{look.backdrop && (
+											<img
+												src={look.backdrop}
+												alt=""
+												className="absolute inset-0 size-full object-cover brightness-[0.6]"
+											/>
+										)}
+										<span className="relative">
+											{option.uppercase ? "AA" : "Aa"}
+										</span>
+									</span>
+									<span
+										className={`text-xs ${selected ? "font-medium text-ink" : "text-muted"}`}
+									>
+										{option.name}
+									</span>
+								</button>
+							);
+						})}
+					</fieldset>
+
+					<div className="flex items-center gap-3">
+						<fieldset className="m-0 grid min-w-0 flex-1 grid-cols-3 rounded-lg border-0 bg-hover p-1">
+							<legend className="sr-only">Card size</legend>
+							{Object.values(CARD_FORMATS).map((option) => {
+								const selected = option.id === settings.format;
+								return (
+									<button
+										key={option.id}
+										type="button"
+										aria-pressed={selected}
+										onClick={() => onSettingsChange({ format: option.id })}
+										title={`${option.width}×${option.height}`}
+										className={`cursor-pointer rounded-md px-2 py-1.5 text-sm transition-colors ${
+											selected
+												? "bg-surface font-medium text-ink shadow-sm"
+												: "text-muted hover:text-ink"
+										}`}
+									>
+										{option.name}
+									</button>
+								);
+							})}
+						</fieldset>
+						<label className="flex shrink-0 cursor-pointer items-center gap-2 text-sm text-muted">
+							<input
+								type="checkbox"
+								checked={settings.credits}
+								onChange={(event) =>
+									onSettingsChange({ credits: event.target.checked })
+								}
+								className="peer sr-only"
+							/>
+							<span
+								aria-hidden
+								className="relative h-5 w-9 rounded-full bg-line transition-colors peer-checked:bg-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-surface after:shadow-sm after:transition-transform peer-checked:after:translate-x-4"
+							/>
+							Credit
+						</label>
+					</div>
+				</div>
+			)}
+
+			<div className="flex gap-2">
+				<button
+					type="button"
+					onClick={handleDownload}
+					disabled={empty || busy !== null}
+					className="flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-ink px-4 font-medium text-canvas transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+				>
+					{busy === "download" ? (
+						<Loader2 className="size-4 animate-spin" />
+					) : (
+						<Download className="size-4" />
+					)}
+					Download
+				</button>
+				{share ? (
+					<IconButton
+						label="Share image"
+						onClick={handleShare}
+						disabled={empty || busy !== null}
+						busy={busy === "share"}
+					>
+						<Share className="size-4" />
+					</IconButton>
+				) : (
+					copy && (
+						<IconButton
+							label="Copy image"
+							onClick={handleCopy}
+							disabled={empty || busy !== null}
+							busy={busy === "copy"}
+						>
+							<Copy className="size-4" />
+						</IconButton>
+					)
+				)}
+				{shareUrl && (
+					<IconButton
+						label="Copy link"
+						onClick={handleCopyLink}
+						disabled={empty}
+					>
+						{linkCopied ? (
+							<Check className="size-4" />
+						) : (
+							<Link2 className="size-4" />
+						)}
+					</IconButton>
+				)}
+			</div>
+		</div>
+	);
+}
+
+function IconButton({
+	label,
+	onClick,
+	disabled,
+	busy,
+	children,
+}: {
+	label: string;
+	onClick: () => void;
+	disabled?: boolean;
+	busy?: boolean;
+	children: React.ReactNode;
+}) {
+	return (
+		<button
+			type="button"
+			onClick={onClick}
+			disabled={disabled}
+			aria-label={label}
+			title={label}
+			className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-line bg-surface text-ink transition-colors hover:bg-hover disabled:cursor-not-allowed disabled:opacity-40"
+		>
+			{busy ? <Loader2 className="size-4 animate-spin" /> : children}
+		</button>
+	);
+}

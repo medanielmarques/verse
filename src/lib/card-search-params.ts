@@ -1,81 +1,68 @@
 import {
+	createParser,
 	parseAsArrayOf,
 	parseAsBoolean,
 	parseAsInteger,
+	parseAsString,
 	parseAsStringLiteral,
 } from "nuqs";
-import { CARD_TEMPLATES, type CardFont } from "#/lib/card-templates";
+import {
+	CARD_FORMAT_IDS,
+	type CardFormatId,
+	type CardStyleId,
+	getCardStyle,
+} from "#/lib/card-styles";
 
-const TEMPLATE_IDS = CARD_TEMPLATES.map((t) => t.id) as [string, ...string[]];
-const FONT_IDS = ["serif", "sans", "mono", "script", "display"] as [
-	CardFont,
-	...CardFont[],
-];
+/** Accepts current style ids and the template names used by older links. */
+const parseAsStyle = createParser<CardStyleId>({
+	parse: (value) => getCardStyle(value).id,
+	serialize: (value) => value,
+});
 
 export const cardSearchParsers = {
+	q: parseAsString.withDefault(""),
 	songId: parseAsInteger,
 	lines: parseAsArrayOf(parseAsInteger).withDefault([]),
-	template: parseAsStringLiteral(TEMPLATE_IDS).withDefault("minimal"),
-	font: parseAsStringLiteral([...FONT_IDS, ""] as const).withDefault(""),
-	includeArtist: parseAsBoolean.withDefault(true),
-	includeSong: parseAsBoolean.withDefault(true),
-	includeAlbum: parseAsBoolean.withDefault(true),
+	style: parseAsStyle.withDefault("paper"),
+	format: parseAsStringLiteral(CARD_FORMAT_IDS).withDefault("square"),
+	credits: parseAsBoolean.withDefault(true),
+	/** Older links used ?template= for the card style. */
+	template: parseAsString,
 } as const;
 
-export type CardSearchParams = {
-	songId: number | null;
-	lines: number[];
-	template: (typeof TEMPLATE_IDS)[number];
-	font: CardFont | "";
-	includeArtist: boolean;
-	includeSong: boolean;
-	includeAlbum: boolean;
-};
-
-export function buildIndexUrl(params: {
-	songId: number;
-	lines: number[];
-	template: string;
-	font: string;
-	includeArtist: boolean;
-	includeSong: boolean;
-	includeAlbum: boolean;
-}): string {
-	if (typeof window === "undefined") return "/";
-	const search = new URLSearchParams();
-	search.set("songId", String(params.songId));
-	if (params.lines.length > 0) {
-		search.set("lines", params.lines.join(","));
-	}
-	if (params.template !== "minimal") search.set("template", params.template);
-	if (params.font) search.set("font", params.font);
-	if (!params.includeArtist) search.set("includeArtist", "false");
-	if (!params.includeSong) search.set("includeSong", "false");
-	if (!params.includeAlbum) search.set("includeAlbum", "false");
-	const qs = search.toString();
-	return qs ? `/?${qs}` : "/";
+export function effectiveStyle(params: {
+	style: CardStyleId;
+	template: string | null;
+}): CardStyleId {
+	return params.template ? getCardStyle(params.template).id : params.style;
 }
 
-export function buildCardShareUrl(params: {
+export interface CardSettings {
 	songId: number;
 	lines: number[];
-	template: string;
-	font: string;
-	includeArtist: boolean;
-	includeSong: boolean;
-	includeAlbum: boolean;
-}): string {
-	if (typeof window === "undefined") return "";
-	const base = `${window.location.origin}/card/${params.songId}`;
+	style: CardStyleId;
+	format: CardFormatId;
+	credits: boolean;
+}
+
+function cardQuery(settings: Omit<CardSettings, "songId">) {
 	const search = new URLSearchParams();
-	if (params.lines.length > 0) {
-		search.set("lines", params.lines.join(","));
-	}
-	if (params.template !== "minimal") search.set("template", params.template);
-	if (params.font) search.set("font", params.font);
-	if (!params.includeArtist) search.set("includeArtist", "false");
-	if (!params.includeSong) search.set("includeSong", "false");
-	if (!params.includeAlbum) search.set("includeAlbum", "false");
-	const qs = search.toString();
+	if (settings.lines.length > 0) search.set("lines", settings.lines.join(","));
+	if (settings.style !== "paper") search.set("style", settings.style);
+	if (settings.format !== "square") search.set("format", settings.format);
+	if (!settings.credits) search.set("credits", "false");
+	return search;
+}
+
+export function buildCardShareUrl(settings: CardSettings): string {
+	if (typeof window === "undefined") return "";
+	const qs = cardQuery(settings).toString();
+	const base = `${window.location.origin}/card/${settings.songId}`;
 	return qs ? `${base}?${qs}` : base;
+}
+
+export function buildEditUrl(settings: CardSettings) {
+	const search = cardQuery(settings);
+	search.set("songId", String(settings.songId));
+	return `/?${search.toString()}`;
 }
