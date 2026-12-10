@@ -2,14 +2,24 @@ import { Link } from "@tanstack/react-router";
 
 export default function Header() {
 	return (
-		<header className="sticky top-0 z-50 border-b-2 border-[#3F3F46] bg-[#09090B] px-4">
-			<nav className="page-wrap flex items-center justify-between py-4">
+		<header className="sticky top-0 z-40 border-b border-line/70 bg-canvas/85 backdrop-blur-md">
+			<nav className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
 				<Link
 					to="/"
-					className="text-sm font-bold uppercase tracking-tighter text-[#FAFAFA] no-underline transition-colors duration-300 hover:text-[#DFE104] md:text-lg focus:outline-none focus:ring-2 focus:ring-[#DFE104] focus:ring-offset-2 focus:ring-offset-[#09090B]"
+					search={{}}
+					className="flex items-center gap-2 rounded-md font-serif text-xl font-semibold tracking-tight text-ink"
 				>
+					<img src="/favicon.svg" alt="" className="size-6 rounded-md" />
 					Verse
 				</Link>
+				<a
+					href="https://github.com/medanielmarques/verse"
+					target="_blank"
+					rel="noopener noreferrer"
+					className="rounded-md text-sm text-muted transition-colors hover:text-ink"
+				>
+					GitHub
+				</a>
 			</nav>
 		</header>
 	);

@@ -13,6 +13,9 @@
     "check": "biome check --write"
   },
   "dependencies": {
+    "@fontsource-variable/fraunces": "^5.3.1",
+    "@fontsource-variable/inter": "^5.3.1",
+    "@fontsource/bebas-neue": "^5.3.1",
     "@tailwindcss/vite": "^4.1.18",
     "@tanstack/react-devtools": "latest",
     "@tanstack/react-query": "latest",
@@ -23,14 +26,12 @@
     "@tanstack/react-start": "latest",
     "@tanstack/router-plugin": "^1.132.0",
     "@vercel/analytics": "^2.0.1",
-    "framer-motion": "^12.35.2",
     "html-to-image": "^1.11.13",
     "lucide-react": "^0.545.0",
     "nitro": "^3.0.260311-beta",
     "nuqs": "^2.8.9",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "react-fast-marquee": "^1.6.5",
     "tailwindcss": "^4.1.18"
   },
   "devDependencies": {
