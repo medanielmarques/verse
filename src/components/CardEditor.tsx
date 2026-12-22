@@ -225,32 +225,12 @@ export function CardEditor({
 					</fieldset>
 
 					{settings.style === "album" && art && (
-						<fieldset className="m-0 flex min-w-0 items-center justify-between gap-3 border-0 p-0">
-							<legend className="sr-only">Cover blur</legend>
-							<span aria-hidden className="text-sm text-muted">
-								Cover blur
-							</span>
-							<div className="grid grid-cols-2 rounded-lg bg-hover p-1">
-								{CARD_BLURS.map((blur) => {
-									const selected = blur === settings.blur;
-									return (
-										<button
-											key={blur}
-											type="button"
-											aria-pressed={selected}
-											onClick={() => onSettingsChange({ blur })}
-											className={`cursor-pointer rounded-md px-4 py-1 text-sm capitalize transition-colors ${
-												selected
-													? "bg-surface font-medium text-ink shadow-sm"
-													: "text-muted hover:text-ink"
-											}`}
-										>
-											{blur}
-										</button>
-									);
-								})}
-							</div>
-						</fieldset>
+						<ChoiceRow
+							label="Cover blur"
+							options={CARD_BLURS}
+							value={settings.blur}
+							onChange={(blur) => onSettingsChange({ blur })}
+						/>
 					)}
 
 					{settings.style === "tint" && art && art.palette.length > 1 && (
@@ -386,6 +366,45 @@ export function CardEditor({
 				)}
 			</div>
 		</div>
+	);
+}
+
+/** A labeled row with a few exclusive options. */
+function ChoiceRow<T extends string | number>({
+	label,
+	options,
+	value,
+	onChange,
+}: {
+	label: string;
+	options: readonly T[];
+	value: T;
+	onChange: (value: T) => void;
+}) {
+	return (
+		<fieldset className="m-0 flex min-w-0 items-center justify-between gap-3 border-0 p-0">
+			<legend className="sr-only">{label}</legend>
+			<span aria-hidden className="text-sm text-muted">
+				{label}
+			</span>
+			<div className="grid auto-cols-fr grid-flow-col rounded-lg bg-hover p-1">
+				{options.map((option) => (
+					<button
+						key={option}
+						type="button"
+						aria-pressed={option === value}
+						onClick={() => onChange(option)}
+						className={`cursor-pointer rounded-md px-4 py-1 text-sm capitalize transition-colors ${
+							option === value
+								? "bg-surface font-medium text-ink shadow-sm"
+								: "text-muted hover:text-ink"
+						}`}
+					>
+						{option}
+					</button>
+				))}
+			</div>
+		</fieldset>
 	);
 }
 
