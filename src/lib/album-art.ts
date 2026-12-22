@@ -1,3 +1,5 @@
+import { pickPalette, type Rgb } from "#/lib/palette";
+
 export interface AlbumArt {
 	/** Square cover as a data URL, safe to embed in exported images. */
 	cover: string;
@@ -6,7 +8,9 @@ export interface AlbumArt {
 	/** How bright the lightest parts of the cover are, from 0 to 1. */
 	brightness: number;
 	/** A representative color picked from the cover. */
-	color: [number, number, number];
+	color: Rgb;
+	/** Distinct colors to choose from, starting with `color`. */
+	palette: Rgb[];
 }
 
 async function findArtworkUrl(
@@ -48,11 +52,7 @@ function pickColor(ctx: CanvasRenderingContext2D, size: number) {
 		b += pb * weight;
 		total += weight;
 	}
-	return [r / total, g / total, b / total].map(Math.round) as [
-		number,
-		number,
-		number,
-	];
+	return [r / total, g / total, b / total].map(Math.round) as Rgb;
 }
 
 /** Brightness that 90% of the pixels stay under, so small glints don't count. */
@@ -107,6 +107,7 @@ async function processImage(blob: Blob): Promise<AlbumArt> {
 	sampleCtx.drawImage(bitmap, 0, 0, 24, 24);
 	const color = pickColor(sampleCtx, 24);
 
+	const palette = pickPalette(sampleCtx.getImageData(0, 0, 24, 24).data, color);
 	const brightness = pickBrightness(sampleCtx, 24);
 	const blurred = {
 		soft: blurCover(bitmap, 40),
@@ -119,6 +120,7 @@ async function processImage(blob: Blob): Promise<AlbumArt> {
 		blurred,
 		brightness,
 		color,
+		palette,
 	};
 }
 

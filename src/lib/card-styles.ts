@@ -1,4 +1,5 @@
 import type { AlbumArt } from "#/lib/album-art";
+import { hexToRgb, type Rgb, rgbToHex } from "#/lib/palette";
 
 export const FONT_STACKS = {
 	serif: '"Fraunces Variable", Georgia, "Times New Roman", serif',
@@ -124,6 +125,8 @@ export type CardBlur = (typeof CARD_BLURS)[number];
 export interface LookOptions {
 	/** Album style: how much of the cover stays recognizable. */
 	blur?: CardBlur;
+	/** Tint style: hex color picked from the cover, without the "#". */
+	color?: string | null;
 }
 
 /** Maps style names used by older share links to the current ones. */
@@ -149,16 +152,8 @@ export interface CardLook {
 	scrim?: [number, number];
 }
 
-type Rgb = [number, number, number];
-
-function toHex([r, g, b]: Rgb) {
-	return `#${[r, g, b]
-		.map((v) =>
-			Math.round(Math.max(0, Math.min(255, v)))
-				.toString(16)
-				.padStart(2, "0"),
-		)
-		.join("")}`;
+function toHex(color: Rgb) {
+	return `#${rgbToHex(color)}`;
 }
 
 function luminance([r, g, b]: Rgb) {
@@ -189,7 +184,7 @@ export function tintFromColor(color: Rgb | null): CardLook {
 			? mix(base, [255, 255, 255], 0.35)
 			: mix(base, [20, 20, 20], 0.15);
 	const background = toHex(soft);
-	const dark = luminance(soft) > 0.32;
+	const dark = luminance(soft) > 0.24;
 	const text = dark ? toHex(mix(soft, [0, 0, 0], 0.82)) : "#FFFFFF";
 	return { background, text, muted: withAlpha(text, 0.72) };
 }
@@ -203,7 +198,7 @@ export function scrimFor(brightness: number): [number, number] {
 export function resolveLook(
 	style: CardStyle,
 	art: AlbumArt | null,
-	{ blur = "soft" }: LookOptions = {},
+	{ blur = "soft", color }: LookOptions = {},
 ): CardLook {
 	if (style.id === "album") {
 		return {
@@ -214,7 +209,8 @@ export function resolveLook(
 			scrim: scrimFor(art?.brightness ?? 0),
 		};
 	}
-	if (style.id === "tint") return tintFromColor(art?.color ?? null);
+	if (style.id === "tint")
+		return tintFromColor(hexToRgb(color) ?? art?.color ?? null);
 	const text = style.text ?? "#111111";
 	return {
 		background: style.background ?? "#FFFFFF",

@@ -19,7 +19,7 @@ import { useAlbumArt, useSong } from "#/lib/queries";
 export const Route = createFileRoute("/")({ component: App });
 
 /** Settings tied to one song, cleared when another one is picked. */
-const NEW_CARD = { lines: null, focus: null };
+const NEW_CARD = { lines: null, focus: null, color: null };
 
 function App() {
 	const [params, setParams] = useQueryStates(cardSearchParsers);
@@ -67,6 +67,7 @@ function App() {
 				credits: params.credits,
 				blur: params.blur,
 				focus: params.focus,
+				color: params.color,
 			}}
 			onLinesChange={(lines) =>
 				setParams((prev) => ({

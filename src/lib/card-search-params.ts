@@ -14,10 +14,16 @@ import {
 	type CardStyleId,
 	getCardStyle,
 } from "#/lib/card-styles";
+import { hexToRgb } from "#/lib/palette";
 
 /** Accepts current style ids and the template names used by older links. */
 const parseAsStyle = createParser<CardStyleId>({
 	parse: (value) => getCardStyle(value).id,
+	serialize: (value) => value,
+});
+
+const parseAsHexColor = createParser<string>({
+	parse: (value) => (hexToRgb(value) ? value.toLowerCase() : null),
 	serialize: (value) => value,
 });
 
@@ -29,6 +35,8 @@ export const cardSearchParsers = {
 	format: parseAsStringLiteral(CARD_FORMAT_IDS).withDefault("square"),
 	credits: parseAsBoolean.withDefault(true),
 	blur: parseAsStringLiteral(CARD_BLURS).withDefault("soft"),
+	/** Tint color picked from the cover; the main one when missing. */
+	color: parseAsHexColor,
 	/** Index of the highlighted line. */
 	focus: parseAsInteger,
 	/** Older links used ?template= for the card style. */
@@ -50,6 +58,7 @@ export interface CardSettings {
 	credits: boolean;
 	blur: CardBlur;
 	focus: number | null;
+	color: string | null;
 }
 
 function cardQuery(settings: Omit<CardSettings, "songId">) {
@@ -63,6 +72,9 @@ function cardQuery(settings: Omit<CardSettings, "songId">) {
 	}
 	if (settings.style === "album" && settings.blur !== "soft") {
 		search.set("blur", settings.blur);
+	}
+	if (settings.style === "tint" && settings.color) {
+		search.set("color", settings.color);
 	}
 	return search;
 }

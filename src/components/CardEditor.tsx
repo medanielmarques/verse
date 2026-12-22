@@ -13,6 +13,7 @@ import {
 	FONT_STACKS,
 	getCardStyle,
 	resolveLook,
+	tintFromColor,
 } from "#/lib/card-styles";
 import {
 	canCopyImage,
@@ -24,6 +25,7 @@ import {
 } from "#/lib/export-card";
 import { useMounted } from "#/lib/hooks";
 import { type CardLine, cardFileName } from "#/lib/lyrics";
+import { rgbToHex } from "#/lib/palette";
 
 export interface EditorSettings {
 	style: CardStyleId;
@@ -31,6 +33,7 @@ export interface EditorSettings {
 	credits: boolean;
 	blur: CardBlur;
 	focus: number | null;
+	color: string | null;
 }
 
 interface CardEditorProps {
@@ -244,6 +247,40 @@ export function CardEditor({
 										>
 											{blur}
 										</button>
+									);
+								})}
+							</div>
+						</fieldset>
+					)}
+
+					{settings.style === "tint" && art && art.palette.length > 1 && (
+						<fieldset className="m-0 flex min-w-0 items-center justify-between gap-3 border-0 p-0">
+							<legend className="sr-only">Cover color</legend>
+							<span aria-hidden className="text-sm text-muted">
+								Cover color
+							</span>
+							<div className="flex gap-3 py-1 pr-1">
+								{art.palette.map((color, i) => {
+									const hex = rgbToHex(color);
+									const selected = settings.color
+										? settings.color === hex
+										: i === 0;
+									return (
+										<button
+											key={hex}
+											type="button"
+											aria-pressed={selected}
+											aria-label={`Color ${i + 1}`}
+											onClick={() =>
+												onSettingsChange({ color: i === 0 ? null : hex })
+											}
+											className={`size-7 cursor-pointer rounded-full ring-offset-2 ring-offset-canvas transition-shadow ${
+												selected
+													? "ring-2 ring-ink"
+													: "ring-1 ring-line hover:ring-faint"
+											}`}
+											style={{ background: tintFromColor(color).background }}
+										/>
 									);
 								})}
 							</div>
