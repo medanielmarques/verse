@@ -26,7 +26,8 @@ export interface CardProps {
 	art: AlbumArt | null;
 }
 
-const MIN_FONT = 30;
+/** Low enough that twelve long lines still fit a square card. */
+const MIN_FONT = 22;
 
 function useFontsReady() {
 	const [ready, setReady] = useState(0);
@@ -61,8 +62,8 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
 	const [breakWords, setBreakWords] = useState(false);
 
 	const isStory = format === "story";
-	const padX = 104;
-	const padY = isStory ? 240 : 104;
+	const padX = 88;
+	const padY = isStory ? 240 : 88;
 	const center = style.align === "center";
 	const text = groups.map((group) => group.join("\n")).join("\n\n");
 
@@ -170,7 +171,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
 							textWrap: "pretty",
 							display: "flex",
 							flexDirection: "column",
-							gap: "0.6em",
+							gap: "1.1em",
 						}}
 					>
 						{groups.map((group, i) => (
@@ -180,7 +181,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
 								style={{
 									display: "flex",
 									flexDirection: "column",
-									gap: "0.16em",
+									gap: "0.5em",
 								}}
 							>
 								{group.map((line, j) => (
