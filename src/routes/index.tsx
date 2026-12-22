@@ -14,7 +14,12 @@ import {
 } from "#/lib/card-search-params";
 import { useMediaQuery, useMounted, useViewportHeight } from "#/lib/hooks";
 import type { LrclibSong } from "#/lib/lrclib";
-import { maxCardCount, parseLyrics, selectedGroups } from "#/lib/lyrics";
+import {
+	type CardCount,
+	maxCardCount,
+	parseLyrics,
+	selectedGroups,
+} from "#/lib/lyrics";
 import { useAlbumArt, useSong } from "#/lib/queries";
 import { rememberSong } from "#/lib/recent-songs";
 
@@ -80,6 +85,8 @@ function App() {
 			onLinesChange={(lines) =>
 				setParams((prev) => ({
 					lines,
+					// A new, shorter quote starts as one card again.
+					cards: Math.min(prev.cards, maxCardCount(lines.length)) as CardCount,
 					focus:
 						prev.focus !== null && lines.includes(prev.focus)
 							? prev.focus
