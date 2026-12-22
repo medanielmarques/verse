@@ -8,13 +8,20 @@ interface LyricsPickerProps {
 	rows: LyricRow[];
 	selected: number[];
 	onChange: (next: number[]) => void;
+	/** When the quote is a carousel, the card number each line is on. */
+	cardOf?: Map<number, number>;
 }
 
 function sorted(values: Iterable<number>) {
 	return [...new Set(values)].sort((a, b) => a - b);
 }
 
-export function LyricsPicker({ rows, selected, onChange }: LyricsPickerProps) {
+export function LyricsPicker({
+	rows,
+	selected,
+	onChange,
+	cardOf,
+}: LyricsPickerProps) {
 	const anchor = useRef<number | null>(null);
 	const picked = new Set(selected);
 
@@ -55,6 +62,8 @@ export function LyricsPicker({ rows, selected, onChange }: LyricsPickerProps) {
 		);
 	}
 
+	let labeledCard: number | undefined;
+
 	return (
 		<div className="select-none">
 			{rows.map((row, i) => {
@@ -79,25 +88,36 @@ export function LyricsPicker({ rows, selected, onChange }: LyricsPickerProps) {
 					isPicked &&
 					!newStanza &&
 					prev?.kind === "line" &&
-					picked.has(prev.index);
+					picked.has(prev.index) &&
+					cardOf?.get(prev.index) === cardOf?.get(row.index);
 				const joinsNext =
 					isPicked &&
 					next?.kind === "line" &&
 					next.stanza === row.stanza &&
-					picked.has(next.index);
+					picked.has(next.index) &&
+					cardOf?.get(next.index) === cardOf?.get(row.index);
+				const card = cardOf?.get(row.index);
+				const startsCard = card !== undefined && card !== labeledCard;
+				if (startsCard) labeledCard = card;
+				const splitsStanza = startsCard && card > 1 && !newStanza;
 				return (
 					<button
 						key={`l-${row.index}`}
 						type="button"
 						aria-pressed={isPicked}
 						onClick={(event) => handleLine(row.index, event.shiftKey)}
-						className={`block w-full cursor-pointer rounded-lg px-3 py-1.5 text-left text-[17px] leading-relaxed transition-colors sm:text-lg ${
-							newStanza ? "mt-5" : ""
+						className={`flex w-full cursor-pointer items-baseline justify-between gap-3 rounded-lg px-3 py-1.5 text-left text-[17px] leading-relaxed transition-colors sm:text-lg ${
+							newStanza ? "mt-5" : splitsStanza ? "mt-2" : ""
 						} ${joinsPrev ? "rounded-t-none" : ""} ${joinsNext ? "rounded-b-none" : ""} ${
 							isPicked ? "bg-pick text-pick-ink" : "text-ink hover:bg-hover"
 						}`}
 					>
-						{row.text}
+						<span className="min-w-0">{row.text}</span>
+						{startsCard && (
+							<span className="shrink-0 text-xs font-medium opacity-70">
+								Card {card}
+							</span>
+						)}
 					</button>
 				);
 			})}

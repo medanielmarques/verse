@@ -19,6 +19,7 @@ import {
 	maxCardCount,
 	parseLyrics,
 	selectedGroups,
+	splitIntoCards,
 } from "#/lib/lyrics";
 import { useAlbumArt, useSong } from "#/lib/queries";
 import { rememberSong } from "#/lib/recent-songs";
@@ -120,6 +121,15 @@ function SongView({
 	const { data: art } = useAlbumArt(song);
 	const rows = useMemo(() => parseLyrics(song), [song]);
 	const groups = useMemo(() => selectedGroups(rows, lines), [rows, lines]);
+	const cardOf = useMemo(() => {
+		const cards = splitIntoCards(groups, settings.cards);
+		if (cards.length < 2) return undefined;
+		return new Map(
+			cards.flatMap((card, i) =>
+				card.flat().map((line) => [line.index, i + 1] as const),
+			),
+		);
+	}, [groups, settings.cards]);
 	const isDesktop = useMediaQuery("(min-width: 1024px)");
 	const viewport = useViewportHeight();
 	const [sheetOpen, setSheetOpen] = useState(false);
@@ -192,7 +202,7 @@ function SongView({
 	const extraRows = [
 		maxCardCount(lines.length) > 1,
 		settings.style === "album" || settings.style === "tint",
-		settings.cards > 1,
+		cardOf !== undefined,
 	].filter(Boolean).length;
 	const controlsHeight = 345 + extraRows * 52;
 
@@ -271,6 +281,7 @@ function SongView({
 							rows={rows}
 							selected={lines}
 							onChange={onLinesChange}
+							cardOf={cardOf}
 						/>
 					</div>
 				</section>
