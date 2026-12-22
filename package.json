@@ -6,9 +6,9 @@
     "#/*": "./src/*"
   },
   "scripts": {
-    "dev": "vite dev --port 3000",
+    "dev": "vite dev --port 3400",
     "build": "vite build",
-    "preview": "vite preview",
+    "preview": "vite preview --port 3401",
     "test": "vitest run",
     "check": "biome check --write"
   },

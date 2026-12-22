@@ -24,7 +24,7 @@
 # Install dependencies
 bun install
 
-# Start dev server (http://localhost:3000)
+# Start dev server (http://localhost:3400)
 bun run dev
 
 # Build for production
@@ -38,9 +38,9 @@ bun run preview
 
 | Command | Description |
 |---------|-------------|
-| `bun run dev` | Start dev server on port 3000 |
+| `bun run dev` | Start dev server on port 3400 |
 | `bun run build` | Production build |
-| `bun run preview` | Preview production build |
+| `bun run preview` | Preview production build on port 3401 |
 | `bun run test` | Run tests |
 | `bun run check` | Lint and format with Biome |
 
