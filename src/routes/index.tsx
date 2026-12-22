@@ -5,6 +5,7 @@ import { useQueryStates } from "nuqs";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CardEditor, type EditorSettings } from "#/components/CardEditor";
 import { LyricsPicker } from "#/components/LyricsPicker";
+import { RecentSongs } from "#/components/RecentSongs";
 import { SongSearch } from "#/components/SongSearch";
 import {
 	buildCardShareUrl,
@@ -15,6 +16,7 @@ import { useMediaQuery, useMounted, useViewportHeight } from "#/lib/hooks";
 import type { LrclibSong } from "#/lib/lrclib";
 import { parseLyrics, selectedGroups } from "#/lib/lyrics";
 import { useAlbumArt, useSong } from "#/lib/queries";
+import { rememberSong } from "#/lib/recent-songs";
 
 export const Route = createFileRoute("/")({ component: App });
 
@@ -32,7 +34,11 @@ function App() {
 
 	function pickSong(song: LrclibSong) {
 		queryClient.setQueryData(["song", song.id], song);
-		setParams({ ...NEW_CARD, songId: song.id }, { history: "push" });
+		openSong(song.id);
+	}
+
+	function openSong(songId: number) {
+		setParams({ ...NEW_CARD, songId }, { history: "push" });
 		window.scrollTo({ top: 0 });
 	}
 
@@ -53,6 +59,7 @@ function App() {
 					onQueryChange={setQuery}
 					onPick={pickSong}
 				/>
+				{!params.q && <RecentSongs onPick={openSong} />}
 			</main>
 		);
 	}
@@ -117,6 +124,10 @@ function SongView({
 			document.title = "Verse";
 		};
 	}, [song]);
+
+	useEffect(() => {
+		if (song) rememberSong({ ...song, cover: art?.cover });
+	}, [song, art]);
 
 	if (isLoading) {
 		return (
