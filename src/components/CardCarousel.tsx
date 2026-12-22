@@ -4,22 +4,43 @@ import { type ReactNode, useRef } from "react";
 interface CardCarouselProps {
 	/** One entry per card. A single card renders without any controls. */
 	slides: ReactNode[];
+	/** Widest a card can be without going over the preview height. */
+	maxCardWidth: number;
 	page: number;
 	onPageChange: (page: number) => void;
 }
 
-/** Swipeable row of cards. All of them stay mounted so they can be exported. */
+const GAP = 12;
+
+/**
+ * Swipeable row of cards where the neighbors peek in from the sides. All of
+ * them stay mounted so they can be exported.
+ */
 export function CardCarousel({
 	slides,
+	maxCardWidth,
 	page,
 	onPageChange,
 }: CardCarouselProps) {
 	const trackRef = useRef<HTMLDivElement>(null);
+	const slideRef = useRef<HTMLDivElement>(null);
 	const many = slides.length > 1;
+	const slideWidth = `min(84%, ${maxCardWidth}px)`;
+	// Lets the first and last cards sit in the middle too.
+	const edge = many && (
+		<div
+			aria-hidden
+			className="shrink-0"
+			style={{ width: `calc((100% - ${slideWidth}) / 2 - ${GAP}px)` }}
+		/>
+	);
+
+	function step() {
+		return (slideRef.current?.offsetWidth ?? 0) + GAP;
+	}
 
 	function goTo(next: number) {
-		const track = trackRef.current;
-		track?.scrollTo({ left: next * track.clientWidth, behavior: "smooth" });
+		trackRef.current?.scrollTo({ left: next * step(), behavior: "smooth" });
 	}
 
 	return (
@@ -28,27 +49,42 @@ export function CardCarousel({
 			<div
 				ref={trackRef}
 				onScroll={(event) => {
-					const { scrollLeft, clientWidth } = event.currentTarget;
-					if (clientWidth) onPageChange(Math.round(scrollLeft / clientWidth));
+					const next = Math.round(event.currentTarget.scrollLeft / step());
+					onPageChange(Math.max(0, Math.min(next, slides.length - 1)));
 				}}
+				style={{ gap: many ? GAP : undefined }}
 				className={`-mx-4 -mt-2 -mb-8 flex pt-2 pb-8 ${
 					many
 						? "snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
 						: ""
 				}`}
 			>
+				{edge}
 				{slides.map((slide, i) => (
 					<div
 						// biome-ignore lint/suspicious/noArrayIndexKey: slides are identified by their position
 						key={i}
-						className="w-full shrink-0 snap-center snap-always px-4"
+						ref={i === 0 ? slideRef : undefined}
+						onClickCapture={(event) => {
+							// Clicking a card that peeks in brings it to the middle.
+							if (i === page) return;
+							event.stopPropagation();
+							goTo(i);
+						}}
+						style={{ width: many ? slideWidth : undefined }}
+						className={
+							many
+								? `shrink-0 snap-center snap-always transition-opacity ${i === page ? "" : "opacity-50"}`
+								: "w-full px-4"
+						}
 					>
 						{slide}
 					</div>
 				))}
+				{edge}
 			</div>
 			{many && (
-				<div className="relative mt-3 flex items-center justify-center gap-2">
+				<div className="relative mt-3 flex items-center justify-center gap-1">
 					<ArrowButton
 						label="Previous card"
 						disabled={page === 0}
@@ -57,10 +93,10 @@ export function CardCarousel({
 						<ChevronLeft className="size-4" />
 					</ArrowButton>
 					<span
-						className="min-w-12 text-center text-sm text-muted tabular-nums"
+						className="min-w-24 text-center text-sm text-muted tabular-nums"
 						aria-live="polite"
 					>
-						{page + 1} of {slides.length}
+						Card {page + 1} of {slides.length}
 					</span>
 					<ArrowButton
 						label="Next card"

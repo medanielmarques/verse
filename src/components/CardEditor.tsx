@@ -1,4 +1,12 @@
-import { Check, Copy, Download, Link2, Loader2, Share } from "lucide-react";
+import {
+	Check,
+	Copy,
+	Download,
+	GalleryHorizontalEnd,
+	Link2,
+	Loader2,
+	Share,
+} from "lucide-react";
 import { useRef, useState } from "react";
 import { CardCarousel } from "#/components/CardCarousel";
 import { ScaledCard } from "#/components/ScaledCard";
@@ -26,12 +34,11 @@ import {
 } from "#/lib/export-card";
 import { useMounted } from "#/lib/hooks";
 import {
-	CARD_COUNTS,
 	type CardCount,
 	type CardLine,
 	cardFileName,
 	maxCardCount,
-	splitGroups,
+	splitIntoCards,
 } from "#/lib/lyrics";
 import { rgbToHex } from "#/lib/palette";
 
@@ -87,8 +94,9 @@ export function CardEditor({
 		group.some((line) => line.index === settings.focus),
 	);
 	const maxCards = maxCardCount(lineCount);
-	const cardCount = Math.min(settings.cards, maxCards) as CardCount;
-	const cards = splitGroups(groups, cardCount);
+	const cards = splitIntoCards(groups, settings.cards);
+	const cardCount = cards.length;
+	const isCarousel = cardCount > 1;
 	const page = Math.min(currentPage, cardCount - 1);
 	// Split cards share the smallest size so they look like one set.
 	const textSize = Math.min(...cards.map((_, i) => fits[i] ?? 72));
@@ -175,6 +183,7 @@ export function CardEditor({
 				</div>
 			) : (
 				<CardCarousel
+					maxCardWidth={(previewMaxHeight * size.width) / size.height}
 					page={page}
 					onPageChange={setPage}
 					slides={cards.map((cardGroups, i) => (
@@ -212,6 +221,29 @@ export function CardEditor({
 				/>
 			)}
 
+			{editable && maxCards > 1 && (
+				<div className="-mt-1 flex flex-wrap items-center justify-center gap-2">
+					{!isCarousel && (
+						<SuggestionButton onClick={() => onSettingsChange({ cards: 2 })}>
+							<GalleryHorizontalEnd className="size-3.5" />
+							Split into a carousel
+						</SuggestionButton>
+					)}
+					{isCarousel && maxCards > 2 && (
+						<SuggestionButton
+							onClick={() => onSettingsChange({ cards: cardCount > 2 ? 2 : 3 })}
+						>
+							Use {cardCount > 2 ? 2 : 3} cards
+						</SuggestionButton>
+					)}
+					{isCarousel && (
+						<SuggestionButton onClick={() => onSettingsChange({ cards: 1 })}>
+							Back to one card
+						</SuggestionButton>
+					)}
+				</div>
+			)}
+
 			{cramped && (
 				<div className="-mt-1 flex flex-wrap items-center justify-center gap-2 text-center text-xs text-muted">
 					<span>That's a lot of text for this size.</span>
@@ -220,15 +252,6 @@ export function CardEditor({
 							onClick={() => onSettingsChange({ format: "portrait" })}
 						>
 							Use Post
-						</SuggestionButton>
-					)}
-					{cardCount < maxCards && (
-						<SuggestionButton
-							onClick={() =>
-								onSettingsChange({ cards: (cardCount + 1) as CardCount })
-							}
-						>
-							Split into {cardCount + 1} cards
 						</SuggestionButton>
 					)}
 				</div>
@@ -288,15 +311,6 @@ export function CardEditor({
 							);
 						})}
 					</fieldset>
-
-					{maxCards > 1 && (
-						<ChoiceRow
-							label="Cards"
-							options={CARD_COUNTS.filter((count) => count <= maxCards)}
-							value={cardCount}
-							onChange={(count) => onSettingsChange({ cards: count })}
-						/>
-					)}
 
 					{settings.style === "album" && art && (
 						<ChoiceRow
@@ -454,7 +468,7 @@ function SuggestionButton({
 		<button
 			type="button"
 			onClick={onClick}
-			className="cursor-pointer rounded-full border border-line bg-surface px-2.5 py-1 font-medium text-ink transition-colors hover:bg-hover"
+			className="flex cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-hover"
 		>
 			{children}
 		</button>

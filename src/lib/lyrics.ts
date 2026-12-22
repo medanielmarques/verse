@@ -193,6 +193,14 @@ export function maxCardCount(lineCount: number): CardCount {
 	return lineCount >= 4 ? 2 : 1;
 }
 
+/** Splits the lines into the wanted number of cards, or as many as they fill. */
+export function splitIntoCards(groups: CardLine[][], wanted: number) {
+	return splitGroups(
+		groups,
+		Math.min(wanted, maxCardCount(groups.flat().length)),
+	);
+}
+
 /** Characters that fit in one row of a card, roughly. */
 const ROW_LENGTH = 34;
 
