@@ -5,9 +5,11 @@
 ## What it does
 
 1. **Search** as you type, powered by the [lrclib.net](https://lrclib.net) lyrics API. Duplicates and songs without lyrics are filtered out.
-2. **Pick lines** with a live preview next to the lyrics. Shift-click selects a range and tapping a section name like "Chorus" grabs the whole section.
-3. **Style it** with five looks (Paper, Ink, Album, Tint and Poster). Album and Tint use the song's cover art.
-4. **Export** a 1080px PNG in Square (1:1), Post (4:5) or Story (9:16). Copy it, share it from your phone or copy a link to the card.
+2. **Pick lines** with a live preview next to the lyrics. Shift-click selects a range and tapping a section name like "Chorus" grabs the whole section. Tap a line on the card to highlight it.
+3. **Style it** with five looks (Paper, Ink, Album, Tint and Poster). Album and Tint use the song's cover art, with a choice of blur and colors.
+4. **Export** a 1080px PNG in Square (1:1), Post (4:5) or Story (9:16). Copy it, share it from your phone or copy a link to the card. Long quotes can be split into a carousel of up to three images.
+
+Songs you open are remembered in your browser only, so you can get back to them from the home page.
 
 ## Tech stack
 
