@@ -206,13 +206,20 @@ export function CardEditor({
 										type="button"
 										aria-pressed={selected}
 										onClick={() => onSettingsChange({ format: option.id })}
-										title={`${option.width}×${option.height}`}
-										className={`cursor-pointer rounded-md px-2 py-1.5 text-sm transition-colors ${
+										title={`${option.ratio}, ${option.width}×${option.height}`}
+										className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-sm transition-colors ${
 											selected
 												? "bg-surface font-medium text-ink shadow-sm"
 												: "text-muted hover:text-ink"
 										}`}
 									>
+										<span
+											aria-hidden
+											className="h-3.5 rounded-[2px] border-[1.5px] border-current"
+											style={{
+												aspectRatio: `${option.width} / ${option.height}`,
+											}}
+										/>
 										{option.name}
 									</button>
 								);

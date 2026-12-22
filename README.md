@@ -7,7 +7,7 @@
 1. **Search** as you type, powered by the [lrclib.net](https://lrclib.net) lyrics API. Duplicates and songs without lyrics are filtered out.
 2. **Pick lines** with a live preview next to the lyrics. Shift-click selects a range and tapping a section name like "Chorus" grabs the whole section.
 3. **Style it** with five looks (Paper, Ink, Album, Tint and Poster). Album and Tint use the song's cover art.
-4. **Export** a 1080px PNG in Square (1:1), Portrait (4:5) or Story (9:16). Copy it, share it from your phone or copy a link to the card.
+4. **Export** a 1080px PNG in Square (1:1), Post (4:5) or Story (9:16). Copy it, share it from your phone or copy a link to the card.
 
 ## Tech stack
 

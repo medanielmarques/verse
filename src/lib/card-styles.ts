@@ -97,7 +97,7 @@ export const CARD_FORMATS = {
 	},
 	portrait: {
 		id: "portrait",
-		name: "Portrait",
+		name: "Post",
 		ratio: "4:5",
 		width: 1080,
 		height: 1350,
