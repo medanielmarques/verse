@@ -14,20 +14,14 @@ import {
 } from "#/lib/card-search-params";
 import { useMediaQuery, useMounted, useViewportHeight } from "#/lib/hooks";
 import type { LrclibSong } from "#/lib/lrclib";
-import {
-	type CardCount,
-	maxCardCount,
-	parseLyrics,
-	selectedGroups,
-	splitIntoCards,
-} from "#/lib/lyrics";
+import { parseLyrics, selectedGroups } from "#/lib/lyrics";
 import { useAlbumArt, useSong } from "#/lib/queries";
 import { rememberSong } from "#/lib/recent-songs";
 
 export const Route = createFileRoute("/")({ component: App });
 
 /** Settings tied to one song, cleared when another one is picked. */
-const NEW_CARD = { lines: null, focus: null, color: null, cards: null };
+const NEW_CARD = { lines: null, focus: null, color: null };
 
 function App() {
 	const [params, setParams] = useQueryStates(cardSearchParsers);
@@ -81,13 +75,10 @@ function App() {
 				blur: params.blur,
 				focus: params.focus,
 				color: params.color,
-				cards: params.cards,
 			}}
 			onLinesChange={(lines) =>
 				setParams((prev) => ({
 					lines,
-					// A new, shorter quote starts as one card again.
-					cards: Math.min(prev.cards, maxCardCount(lines.length)) as CardCount,
 					focus:
 						prev.focus !== null && lines.includes(prev.focus)
 							? prev.focus
@@ -121,15 +112,6 @@ function SongView({
 	const { data: art } = useAlbumArt(song);
 	const rows = useMemo(() => parseLyrics(song), [song]);
 	const groups = useMemo(() => selectedGroups(rows, lines), [rows, lines]);
-	const cardOf = useMemo(() => {
-		const cards = splitIntoCards(groups, settings.cards);
-		if (cards.length < 2) return undefined;
-		return new Map(
-			cards.flatMap((card, i) =>
-				card.flat().map((line) => [line.index, i + 1] as const),
-			),
-		);
-	}, [groups, settings.cards]);
 	const isDesktop = useMediaQuery("(min-width: 1024px)");
 	const viewport = useViewportHeight();
 	const [sheetOpen, setSheetOpen] = useState(false);
@@ -199,12 +181,9 @@ function SongView({
 		: undefined;
 
 	// Space the sticky panel needs besides the preview, so Download stays visible.
-	const extraRows = [
-		maxCardCount(lines.length) > 1,
-		settings.style === "album" || settings.style === "tint",
-		cardOf !== undefined,
-	].filter(Boolean).length;
-	const controlsHeight = 345 + extraRows * 52;
+	const hasStyleOptions =
+		settings.style === "album" || settings.style === "tint";
+	const controlsHeight = hasStyleOptions ? 397 : 345;
 
 	const editor = (maxHeight: number) => (
 		<CardEditor
@@ -281,7 +260,6 @@ function SongView({
 							rows={rows}
 							selected={lines}
 							onChange={onLinesChange}
-							cardOf={cardOf}
 						/>
 					</div>
 				</section>

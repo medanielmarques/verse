@@ -1,14 +1,5 @@
-import {
-	Check,
-	Copy,
-	Download,
-	GalleryHorizontalEnd,
-	Link2,
-	Loader2,
-	Share,
-} from "lucide-react";
+import { Check, Copy, Download, Link2, Loader2, Share } from "lucide-react";
 import { useRef, useState } from "react";
-import { CardCarousel } from "#/components/CardCarousel";
 import { ScaledCard } from "#/components/ScaledCard";
 import { toast } from "#/components/Toast";
 import type { AlbumArt } from "#/lib/album-art";
@@ -28,18 +19,12 @@ import {
 	canCopyImage,
 	canShareFiles,
 	copyImage,
-	downloadImages,
+	downloadBlob,
 	renderCard,
-	shareImages,
+	shareImage,
 } from "#/lib/export-card";
 import { useMounted } from "#/lib/hooks";
-import {
-	type CardCount,
-	type CardLine,
-	cardFileName,
-	maxCardCount,
-	splitIntoCards,
-} from "#/lib/lyrics";
+import { type CardLine, cardFileName } from "#/lib/lyrics";
 import { rgbToHex } from "#/lib/palette";
 
 export interface EditorSettings {
@@ -49,7 +34,6 @@ export interface EditorSettings {
 	blur: CardBlur;
 	focus: number | null;
 	color: string | null;
-	cards: CardCount;
 }
 
 interface CardEditorProps {
@@ -67,6 +51,12 @@ interface CardEditorProps {
 /** Below this size (on a 1080px card) text gets hard to read on a phone. */
 const SMALL_TEXT = 38;
 
+/** The next format with more room for text. */
+const BIGGER_FORMAT: Partial<Record<CardFormatId, CardFormatId>> = {
+	square: "portrait",
+	portrait: "story",
+};
+
 type Busy = "download" | "copy" | "share" | null;
 
 export function CardEditor({
@@ -79,46 +69,31 @@ export function CardEditor({
 	previewMaxHeight,
 	readOnly = false,
 }: CardEditorProps) {
-	const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
-	const [currentPage, setPage] = useState(0);
-	const [fits, setFits] = useState<Record<number, number>>({});
+	const cardRef = useRef<HTMLDivElement>(null);
+	const [textSize, setTextSize] = useState(72);
 	const [busy, setBusy] = useState<Busy>(null);
 	const [linkCopied, setLinkCopied] = useState(false);
 	const style = getCardStyle(settings.style);
 	const size = CARD_FORMATS[settings.format];
 	const empty = groups.length === 0;
+	const fileName = cardFileName(song);
 	const lineCount = groups.reduce((total, group) => total + group.length, 0);
 	const editable = !readOnly && onSettingsChange !== undefined;
 	const canHighlight = editable && lineCount > 1;
 	const hasFocus = groups.some((group) =>
 		group.some((line) => line.index === settings.focus),
 	);
-	const maxCards = maxCardCount(lineCount);
-	const cards = splitIntoCards(groups, settings.cards);
-	const cardCount = cards.length;
-	const isCarousel = cardCount > 1;
-	const page = Math.min(currentPage, cardCount - 1);
-	// Split cards share the smallest size so they look like one set.
-	const textSize = Math.min(...cards.map((_, i) => fits[i] ?? 72));
+	const biggerFormat = BIGGER_FORMAT[settings.format];
 	const cramped =
 		editable && !empty && textSize / (style.scale ?? 1) < SMALL_TEXT;
+	const suggestion = cramped ? biggerFormat : undefined;
 	const mounted = useMounted();
 	const share = mounted && canShareFiles();
 	const copy = mounted && canCopyImage();
 
-	function render(index: number) {
-		const node = cardRefs.current[index];
-		if (!node) throw new Error("Card not ready");
-		return renderCard(node, size);
-	}
-
-	async function renderAll() {
-		const images = [];
-		for (let i = 0; i < cardCount; i++) {
-			const fileName = cardFileName(song, cardCount > 1 ? i + 1 : undefined);
-			images.push({ blob: await render(i), fileName });
-		}
-		return images;
+	function render() {
+		if (!cardRef.current) throw new Error("Card not ready");
+		return renderCard(cardRef.current, size);
 	}
 
 	async function run(kind: Exclude<Busy, null>, task: () => Promise<void>) {
@@ -141,17 +116,21 @@ export function CardEditor({
 	}
 
 	const handleDownload = () =>
-		run("download", async () => downloadImages(await renderAll()));
+		run("download", async () => downloadBlob(await render(), fileName));
 
 	const handleCopy = () =>
 		run("copy", async () => {
-			await copyImage(render(page));
-			toast(cardCount > 1 ? `Card ${page + 1} copied` : "Image copied");
+			await copyImage(render());
+			toast("Image copied");
 		});
 
 	const handleShare = () =>
 		run("share", async () =>
-			shareImages(await renderAll(), `${song.trackName} by ${song.artistName}`),
+			shareImage(
+				await render(),
+				fileName,
+				`${song.trackName} by ${song.artistName}`,
+			),
 		);
 
 	async function handleCopyLink() {
@@ -182,82 +161,43 @@ export function CardEditor({
 					They'll show up here.
 				</div>
 			) : (
-				<CardCarousel
-					maxCardWidth={(previewMaxHeight * size.width) / size.height}
-					page={page}
-					onPageChange={setPage}
-					slides={cards.map((cardGroups, i) => (
-						<ScaledCard
-							// biome-ignore lint/suspicious/noArrayIndexKey: cards are identified by their position
-							key={i}
-							ref={(node) => {
-								cardRefs.current[i] = node;
-							}}
-							groups={cardGroups}
-							song={song}
-							style={style}
-							format={settings.format}
-							credits={settings.credits}
-							art={art}
-							lookOptions={settings}
-							maxFont={textSize}
-							onFit={(size) =>
-								setFits((prev) =>
-									prev[i] === size ? prev : { ...prev, [i]: size },
-								)
-							}
-							focus={lineCount > 1 ? settings.focus : null}
-							onLineClick={
-								canHighlight
-									? (index) =>
-											onSettingsChange({
-												focus: index === settings.focus ? null : index,
-											})
-									: undefined
-							}
-							maxHeight={previewMaxHeight}
-						/>
-					))}
+				<ScaledCard
+					ref={cardRef}
+					groups={groups}
+					song={song}
+					style={style}
+					format={settings.format}
+					credits={settings.credits}
+					art={art}
+					lookOptions={settings}
+					focus={lineCount > 1 ? settings.focus : null}
+					onLineClick={
+						canHighlight
+							? (index) =>
+									onSettingsChange({
+										focus: index === settings.focus ? null : index,
+									})
+							: undefined
+					}
+					onFit={setTextSize}
+					maxHeight={previewMaxHeight}
 				/>
 			)}
 
-			{editable && maxCards > 1 && (
-				<div className="-mt-1 flex flex-wrap items-center justify-center gap-2">
-					{!isCarousel && (
-						<SuggestionButton onClick={() => onSettingsChange({ cards: 2 })}>
-							<GalleryHorizontalEnd className="size-3.5" />
-							Split into a carousel
-						</SuggestionButton>
-					)}
-					{isCarousel && maxCards > 2 && (
-						<SuggestionButton
-							onClick={() => onSettingsChange({ cards: cardCount > 2 ? 2 : 3 })}
-						>
-							Use {cardCount > 2 ? 2 : 3} cards
-						</SuggestionButton>
-					)}
-					{isCarousel && (
-						<SuggestionButton onClick={() => onSettingsChange({ cards: 1 })}>
-							Back to one card
-						</SuggestionButton>
-					)}
-				</div>
-			)}
-
-			{cramped && (
+			{suggestion && (
 				<div className="-mt-1 flex flex-wrap items-center justify-center gap-2 text-center text-xs text-muted">
 					<span>That's a lot of text for this size.</span>
-					{settings.format === "square" && (
-						<SuggestionButton
-							onClick={() => onSettingsChange({ format: "portrait" })}
-						>
-							Use Post
-						</SuggestionButton>
-					)}
+					<button
+						type="button"
+						onClick={() => onSettingsChange?.({ format: suggestion })}
+						className="cursor-pointer rounded-full border border-line bg-surface px-3 py-1.5 font-medium text-ink transition-colors hover:bg-hover"
+					>
+						Use {CARD_FORMATS[suggestion].name}
+					</button>
 				</div>
 			)}
 
-			{canHighlight && !hasFocus && !cramped && (
+			{canHighlight && !hasFocus && !suggestion && (
 				<p className="-mt-2 text-center text-xs text-muted">
 					Tap a line on the card to highlight it.
 				</p>
@@ -416,11 +356,11 @@ export function CardEditor({
 					) : (
 						<Download className="size-4" />
 					)}
-					{cardCount > 1 ? `Download ${cardCount} images` : "Download"}
+					Download
 				</button>
 				{share ? (
 					<IconButton
-						label={cardCount > 1 ? "Share images" : "Share image"}
+						label="Share image"
 						onClick={handleShare}
 						disabled={empty || busy !== null}
 						busy={busy === "share"}
@@ -430,7 +370,7 @@ export function CardEditor({
 				) : (
 					copy && (
 						<IconButton
-							label={cardCount > 1 ? "Copy this card" : "Copy image"}
+							label="Copy image"
 							onClick={handleCopy}
 							disabled={empty || busy !== null}
 							busy={busy === "copy"}
@@ -454,24 +394,6 @@ export function CardEditor({
 				)}
 			</div>
 		</div>
-	);
-}
-
-function SuggestionButton({
-	onClick,
-	children,
-}: {
-	onClick: () => void;
-	children: React.ReactNode;
-}) {
-	return (
-		<button
-			type="button"
-			onClick={onClick}
-			className="flex cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-hover"
-		>
-			{children}
-		</button>
 	);
 }
 

@@ -27,8 +27,6 @@ export interface CardProps {
 	credits: boolean;
 	art: AlbumArt | null;
 	lookOptions?: LookOptions;
-	/** Upper bound for the text size, so split cards match each other. */
-	maxFont?: number;
 	/** Reports the largest text size that fits this card. */
 	onFit?: (fontSize: number) => void;
 	/** Index of the line that stands out while the others fade back. */
@@ -72,7 +70,6 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
 		credits,
 		art,
 		lookOptions,
-		maxFont,
 		onFit,
 		focus,
 		onLineClick,
@@ -85,8 +82,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
 	const boxRef = useRef<HTMLDivElement>(null);
 	const textRef = useRef<HTMLDivElement>(null);
 	const fontsReady = useFontsReady();
-	const [fitted, setFitted] = useState(72);
-	const fontSize = Math.min(fitted, maxFont ?? fitted);
+	const [fontSize, setFontSize] = useState(72);
 	const [breakWords, setBreakWords] = useState(false);
 
 	const isStory = format === "story";
@@ -129,9 +125,9 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
 		// A single very long word can't fit without breaking it.
 		const needsBreak = !fits(best, false);
 		setBreakWords(needsBreak);
-		setFitted(best);
+		setFontSize(best);
 		onFit?.(best);
-		content.style.fontSize = `${Math.min(best, maxFont ?? best)}px`;
+		content.style.fontSize = `${best}px`;
 		content.style.overflowWrap = needsBreak ? "anywhere" : "normal";
 	}, [text, style.id, format, credits, fontsReady, art]);
 
