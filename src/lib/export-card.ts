@@ -99,13 +99,23 @@ export async function renderCard(
 	return blob;
 }
 
-export function downloadBlob(blob: Blob, fileName: string) {
+function downloadBlob(blob: Blob, fileName: string) {
 	const url = URL.createObjectURL(blob);
 	const link = document.createElement("a");
 	link.href = url;
 	link.download = fileName;
 	link.click();
 	setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Browsers can drop downloads started at the same moment, so space them out. */
+export async function downloadImages(
+	images: { blob: Blob; fileName: string }[],
+) {
+	for (const [i, { blob, fileName }] of images.entries()) {
+		if (i > 0) await new Promise((resolve) => setTimeout(resolve, 300));
+		downloadBlob(blob, fileName);
+	}
 }
 
 export function canCopyImage() {
@@ -130,7 +140,12 @@ export function canShareFiles() {
 	return navigator.canShare({ files: [probe] });
 }
 
-export async function shareImage(blob: Blob, fileName: string, text: string) {
-	const file = new File([blob], fileName, { type: "image/png" });
-	await navigator.share({ files: [file], text });
+export async function shareImages(
+	images: { blob: Blob; fileName: string }[],
+	text: string,
+) {
+	const files = images.map(
+		({ blob, fileName }) => new File([blob], fileName, { type: "image/png" }),
+	);
+	await navigator.share({ files, text });
 }

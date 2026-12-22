@@ -33,7 +33,7 @@ function CardRoute() {
 	const { songId: songIdParam } = Route.useParams();
 	const songId = Number.parseInt(songIdParam, 10);
 	const [params] = useQueryStates(cardSearchParsers);
-	const { lines, format, credits, blur, focus, color } = params;
+	const { lines, format, credits, blur, focus, color, cards } = params;
 	const style = effectiveStyle(params);
 	const valid = Number.isFinite(songId);
 	const { data: song, isLoading, isError } = useSong(valid ? songId : null);
@@ -62,7 +62,7 @@ function CardRoute() {
 				song={song}
 				groups={groups}
 				art={art ?? null}
-				settings={{ style, format, credits, blur, focus, color }}
+				settings={{ style, format, credits, blur, focus, color, cards }}
 				previewMaxHeight={Math.max(320, viewport - 260)}
 				readOnly
 			/>
@@ -76,6 +76,7 @@ function CardRoute() {
 					blur,
 					focus,
 					color,
+					cards,
 				})}
 				className="text-center text-sm text-muted underline-offset-4 hover:text-ink hover:underline"
 			>

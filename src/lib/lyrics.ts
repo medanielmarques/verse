@@ -134,13 +134,17 @@ export function formatDuration(seconds: number | null | undefined) {
 	return `${mins}:${secs.toString().padStart(2, "0")}`;
 }
 
-export function cardFileName(song: { trackName: string; artistName: string }) {
+/** `part` numbers the image when a quote is split into several cards. */
+export function cardFileName(
+	song: { trackName: string; artistName: string },
+	part?: number,
+) {
 	const base = `${song.artistName} - ${song.trackName}`
 		.replace(/[\\/:*?"<>|]+/g, "")
 		.replace(/\s+/g, " ")
 		.trim()
 		.slice(0, 80);
-	return `${base || "verse"}.png`;
+	return `${base || "verse"}${part ? ` (${part})` : ""}.png`;
 }
 
 export interface CardLine {
@@ -178,4 +182,68 @@ export function selectedGroups(
 		lastIndex = row.index;
 	}
 	return groups;
+}
+
+export const CARD_COUNTS = [1, 2, 3] as const;
+export type CardCount = (typeof CARD_COUNTS)[number];
+
+/** How many cards a quote can be split into, with at least two lines each. */
+export function maxCardCount(lineCount: number): CardCount {
+	if (lineCount >= 6) return 3;
+	return lineCount >= 4 ? 2 : 1;
+}
+
+/** Characters that fit in one row of a card, roughly. */
+const ROW_LENGTH = 34;
+
+/**
+ * Splits the lines into `count` cards of similar length, preferring to cut
+ * between stanzas over cutting one in half.
+ */
+export function splitGroups(
+	groups: CardLine[][],
+	count: number,
+): CardLine[][][] {
+	const lines = groups.flatMap((group, g) =>
+		group.map((line, i) => ({ line, group: g, startsGroup: i === 0 })),
+	);
+	const total = Math.max(1, Math.min(count, lines.length));
+	if (total === 1) return [groups];
+
+	// sums[i] is the weight of the first i lines.
+	const sums = [0];
+	for (const { line } of lines) {
+		const rows = Math.ceil(line.text.length / ROW_LENGTH);
+		sums.push(sums[sums.length - 1] + rows + 0.5);
+	}
+
+	let best = { cost: Number.POSITIVE_INFINITY, cuts: [] as number[] };
+	const search = (cuts: number[], longest: number, penalty: number) => {
+		const from = cuts[cuts.length - 1] ?? 0;
+		const left = total - cuts.length;
+		if (left === 1) {
+			const cost = Math.max(longest, sums[lines.length] - sums[from]) + penalty;
+			if (cost < best.cost) best = { cost, cuts };
+			return;
+		}
+		for (let cut = from + 1; cut <= lines.length - left + 1; cut++) {
+			search(
+				[...cuts, cut],
+				Math.max(longest, sums[cut] - sums[from]),
+				penalty + (lines[cut].startsGroup ? 0 : 1.6),
+			);
+		}
+	};
+	search([], 0, 0);
+
+	return [0, ...best.cuts].map((from, i) => {
+		const card: CardLine[][] = [];
+		let last = -1;
+		for (const { line, group } of lines.slice(from, best.cuts[i])) {
+			if (group === last) card[card.length - 1].push(line);
+			else card.push([line]);
+			last = group;
+		}
+		return card;
+	});
 }

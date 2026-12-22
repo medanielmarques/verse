@@ -6,9 +6,11 @@ import {
 	hasLyrics,
 	linesBetween,
 	linesInStanza,
+	maxCardCount,
 	parseLyrics,
 	selectedGroups,
 	selectedText,
+	splitGroups,
 } from "#/lib/lyrics";
 
 const plain = "[Verse]\nOne\nTwo\n\n[Chorus]\nThree\nFour\n\nFive";
@@ -119,5 +121,50 @@ describe("cardFileName", () => {
 		expect(
 			cardFileName({ artistName: "AC/DC", trackName: 'What? "Now"' }),
 		).toBe("ACDC - What Now.png");
+	});
+
+	it("numbers the images of a split quote", () => {
+		expect(cardFileName({ artistName: "A", trackName: "B" }, 2)).toBe(
+			"A - B (2).png",
+		);
+	});
+});
+
+describe("splitGroups", () => {
+	const stanzas = (...sizes: number[]) => {
+		let index = 0;
+		return sizes.map((size) =>
+			Array.from({ length: size }, () => ({
+				index: index++,
+				text: "a short line",
+			})),
+		);
+	};
+	const sizes = (cards: ReturnType<typeof splitGroups>) =>
+		cards.map((card) => card.map((group) => group.length));
+
+	it("keeps a single card untouched", () => {
+		const groups = stanzas(2, 2);
+		expect(splitGroups(groups, 1)).toEqual([groups]);
+	});
+
+	it("prefers cutting between stanzas", () => {
+		expect(sizes(splitGroups(stanzas(5, 4), 2))).toEqual([[5], [4]]);
+		expect(sizes(splitGroups(stanzas(4, 4, 4), 3))).toEqual([[4], [4], [4]]);
+	});
+
+	it("cuts a long stanza when there is no better place", () => {
+		expect(sizes(splitGroups(stanzas(8), 2))).toEqual([[4], [4]]);
+	});
+
+	it("keeps every line in order", () => {
+		const groups = stanzas(3, 1, 7);
+		const lines = splitGroups(groups, 3).flat(2);
+		expect(lines).toEqual(groups.flat());
+	});
+
+	it("limits the cards to what the selection can fill", () => {
+		expect([3, 4, 5, 6, 12].map(maxCardCount)).toEqual([1, 2, 2, 3, 3]);
+		expect(splitGroups(stanzas(2), 3)).toHaveLength(2);
 	});
 });

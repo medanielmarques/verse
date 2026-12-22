@@ -1,5 +1,6 @@
 import { Check, Copy, Download, Link2, Loader2, Share } from "lucide-react";
 import { useRef, useState } from "react";
+import { CardCarousel } from "#/components/CardCarousel";
 import { ScaledCard } from "#/components/ScaledCard";
 import { toast } from "#/components/Toast";
 import type { AlbumArt } from "#/lib/album-art";
@@ -19,12 +20,19 @@ import {
 	canCopyImage,
 	canShareFiles,
 	copyImage,
-	downloadBlob,
+	downloadImages,
 	renderCard,
-	shareImage,
+	shareImages,
 } from "#/lib/export-card";
 import { useMounted } from "#/lib/hooks";
-import { type CardLine, cardFileName } from "#/lib/lyrics";
+import {
+	CARD_COUNTS,
+	type CardCount,
+	type CardLine,
+	cardFileName,
+	maxCardCount,
+	splitGroups,
+} from "#/lib/lyrics";
 import { rgbToHex } from "#/lib/palette";
 
 export interface EditorSettings {
@@ -34,6 +42,7 @@ export interface EditorSettings {
 	blur: CardBlur;
 	focus: number | null;
 	color: string | null;
+	cards: CardCount;
 }
 
 interface CardEditorProps {
@@ -60,26 +69,43 @@ export function CardEditor({
 	previewMaxHeight,
 	readOnly = false,
 }: CardEditorProps) {
-	const cardRef = useRef<HTMLDivElement>(null);
+	const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
+	const [currentPage, setPage] = useState(0);
+	const [fits, setFits] = useState<Record<number, number>>({});
 	const [busy, setBusy] = useState<Busy>(null);
 	const [linkCopied, setLinkCopied] = useState(false);
 	const style = getCardStyle(settings.style);
 	const size = CARD_FORMATS[settings.format];
 	const empty = groups.length === 0;
-	const fileName = cardFileName(song);
 	const lineCount = groups.reduce((total, group) => total + group.length, 0);
 	const editable = !readOnly && onSettingsChange !== undefined;
 	const canHighlight = editable && lineCount > 1;
 	const hasFocus = groups.some((group) =>
 		group.some((line) => line.index === settings.focus),
 	);
+	const maxCards = maxCardCount(lineCount);
+	const cardCount = Math.min(settings.cards, maxCards) as CardCount;
+	const cards = splitGroups(groups, cardCount);
+	const page = Math.min(currentPage, cardCount - 1);
+	// Split cards share the smallest size so they look like one set.
+	const textSize = Math.min(...cards.map((_, i) => fits[i] ?? 72));
 	const mounted = useMounted();
 	const share = mounted && canShareFiles();
 	const copy = mounted && canCopyImage();
 
-	function render() {
-		if (!cardRef.current) throw new Error("Card not ready");
-		return renderCard(cardRef.current, size);
+	function render(index: number) {
+		const node = cardRefs.current[index];
+		if (!node) throw new Error("Card not ready");
+		return renderCard(node, size);
+	}
+
+	async function renderAll() {
+		const images = [];
+		for (let i = 0; i < cardCount; i++) {
+			const fileName = cardFileName(song, cardCount > 1 ? i + 1 : undefined);
+			images.push({ blob: await render(i), fileName });
+		}
+		return images;
 	}
 
 	async function run(kind: Exclude<Busy, null>, task: () => Promise<void>) {
@@ -102,21 +128,17 @@ export function CardEditor({
 	}
 
 	const handleDownload = () =>
-		run("download", async () => downloadBlob(await render(), fileName));
+		run("download", async () => downloadImages(await renderAll()));
 
 	const handleCopy = () =>
 		run("copy", async () => {
-			await copyImage(render());
-			toast("Image copied");
+			await copyImage(render(page));
+			toast(cardCount > 1 ? `Card ${page + 1} copied` : "Image copied");
 		});
 
 	const handleShare = () =>
 		run("share", async () =>
-			shareImage(
-				await render(),
-				fileName,
-				`${song.trackName} by ${song.artistName}`,
-			),
+			shareImages(await renderAll(), `${song.trackName} by ${song.artistName}`),
 		);
 
 	async function handleCopyLink() {
@@ -147,25 +169,41 @@ export function CardEditor({
 					They'll show up here.
 				</div>
 			) : (
-				<ScaledCard
-					ref={cardRef}
-					groups={groups}
-					song={song}
-					style={style}
-					format={settings.format}
-					credits={settings.credits}
-					art={art}
-					lookOptions={settings}
-					focus={lineCount > 1 ? settings.focus : null}
-					onLineClick={
-						canHighlight
-							? (index) =>
-									onSettingsChange({
-										focus: index === settings.focus ? null : index,
-									})
-							: undefined
-					}
-					maxHeight={previewMaxHeight}
+				<CardCarousel
+					page={page}
+					onPageChange={setPage}
+					slides={cards.map((cardGroups, i) => (
+						<ScaledCard
+							// biome-ignore lint/suspicious/noArrayIndexKey: cards are identified by their position
+							key={i}
+							ref={(node) => {
+								cardRefs.current[i] = node;
+							}}
+							groups={cardGroups}
+							song={song}
+							style={style}
+							format={settings.format}
+							credits={settings.credits}
+							art={art}
+							lookOptions={settings}
+							maxFont={textSize}
+							onFit={(size) =>
+								setFits((prev) =>
+									prev[i] === size ? prev : { ...prev, [i]: size },
+								)
+							}
+							focus={lineCount > 1 ? settings.focus : null}
+							onLineClick={
+								canHighlight
+									? (index) =>
+											onSettingsChange({
+												focus: index === settings.focus ? null : index,
+											})
+									: undefined
+							}
+							maxHeight={previewMaxHeight}
+						/>
+					))}
 				/>
 			)}
 
@@ -223,6 +261,15 @@ export function CardEditor({
 							);
 						})}
 					</fieldset>
+
+					{maxCards > 1 && (
+						<ChoiceRow
+							label="Cards"
+							options={CARD_COUNTS.filter((count) => count <= maxCards)}
+							value={cardCount}
+							onChange={(count) => onSettingsChange({ cards: count })}
+						/>
+					)}
 
 					{settings.style === "album" && art && (
 						<ChoiceRow
@@ -328,11 +375,11 @@ export function CardEditor({
 					) : (
 						<Download className="size-4" />
 					)}
-					Download
+					{cardCount > 1 ? `Download ${cardCount} images` : "Download"}
 				</button>
 				{share ? (
 					<IconButton
-						label="Share image"
+						label={cardCount > 1 ? "Share images" : "Share image"}
 						onClick={handleShare}
 						disabled={empty || busy !== null}
 						busy={busy === "share"}
@@ -342,7 +389,7 @@ export function CardEditor({
 				) : (
 					copy && (
 						<IconButton
-							label="Copy image"
+							label={cardCount > 1 ? "Copy this card" : "Copy image"}
 							onClick={handleCopy}
 							disabled={empty || busy !== null}
 							busy={busy === "copy"}

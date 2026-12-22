@@ -3,6 +3,7 @@ import {
 	parseAsArrayOf,
 	parseAsBoolean,
 	parseAsInteger,
+	parseAsNumberLiteral,
 	parseAsString,
 	parseAsStringLiteral,
 } from "nuqs";
@@ -14,6 +15,7 @@ import {
 	type CardStyleId,
 	getCardStyle,
 } from "#/lib/card-styles";
+import { CARD_COUNTS, type CardCount } from "#/lib/lyrics";
 import { hexToRgb } from "#/lib/palette";
 
 /** Accepts current style ids and the template names used by older links. */
@@ -35,6 +37,8 @@ export const cardSearchParsers = {
 	format: parseAsStringLiteral(CARD_FORMAT_IDS).withDefault("square"),
 	credits: parseAsBoolean.withDefault(true),
 	blur: parseAsStringLiteral(CARD_BLURS).withDefault("soft"),
+	/** How many cards the lines are split into. */
+	cards: parseAsNumberLiteral(CARD_COUNTS).withDefault(1),
 	/** Tint color picked from the cover; the main one when missing. */
 	color: parseAsHexColor,
 	/** Index of the highlighted line. */
@@ -59,6 +63,7 @@ export interface CardSettings {
 	blur: CardBlur;
 	focus: number | null;
 	color: string | null;
+	cards: CardCount;
 }
 
 function cardQuery(settings: Omit<CardSettings, "songId">) {
@@ -67,6 +72,7 @@ function cardQuery(settings: Omit<CardSettings, "songId">) {
 	if (settings.style !== "paper") search.set("style", settings.style);
 	if (settings.format !== "square") search.set("format", settings.format);
 	if (!settings.credits) search.set("credits", "false");
+	if (settings.cards > 1) search.set("cards", String(settings.cards));
 	if (settings.focus !== null && settings.lines.includes(settings.focus)) {
 		search.set("focus", String(settings.focus));
 	}
