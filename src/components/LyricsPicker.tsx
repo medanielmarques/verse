@@ -62,8 +62,6 @@ export function LyricsPicker({
 		);
 	}
 
-	let labeledCard: number | undefined;
-
 	return (
 		<div className="select-none">
 			{rows.map((row, i) => {
@@ -97,9 +95,13 @@ export function LyricsPicker({
 					picked.has(next.index) &&
 					cardOf?.get(next.index) === cardOf?.get(row.index);
 				const card = cardOf?.get(row.index);
-				const startsCard = card !== undefined && card !== labeledCard;
-				if (startsCard) labeledCard = card;
-				const splitsStanza = startsCard && card > 1 && !newStanza;
+				// Every separate block names its card, so scattered lines are clear.
+				const startsBlock = card !== undefined && !joinsPrev;
+				const splitsStanza =
+					startsBlock &&
+					!newStanza &&
+					prev?.kind === "line" &&
+					picked.has(prev.index);
 				return (
 					<button
 						key={`l-${row.index}`}
@@ -113,7 +115,7 @@ export function LyricsPicker({
 						}`}
 					>
 						<span className="min-w-0">{row.text}</span>
-						{startsCard && (
+						{startsBlock && (
 							<span className="shrink-0 text-xs font-medium opacity-70">
 								Card {card}
 							</span>
