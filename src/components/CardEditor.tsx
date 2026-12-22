@@ -23,18 +23,19 @@ import {
 	shareImage,
 } from "#/lib/export-card";
 import { useMounted } from "#/lib/hooks";
-import { cardFileName } from "#/lib/lyrics";
+import { type CardLine, cardFileName } from "#/lib/lyrics";
 
 export interface EditorSettings {
 	style: CardStyleId;
 	format: CardFormatId;
 	credits: boolean;
 	blur: CardBlur;
+	focus: number | null;
 }
 
 interface CardEditorProps {
 	song: { trackName: string; artistName: string };
-	groups: string[][];
+	groups: CardLine[][];
 	art: AlbumArt | null;
 	settings: EditorSettings;
 	onSettingsChange?: (next: Partial<EditorSettings>) => void;
@@ -63,6 +64,12 @@ export function CardEditor({
 	const size = CARD_FORMATS[settings.format];
 	const empty = groups.length === 0;
 	const fileName = cardFileName(song);
+	const lineCount = groups.reduce((total, group) => total + group.length, 0);
+	const editable = !readOnly && onSettingsChange !== undefined;
+	const canHighlight = editable && lineCount > 1;
+	const hasFocus = groups.some((group) =>
+		group.some((line) => line.index === settings.focus),
+	);
 	const mounted = useMounted();
 	const share = mounted && canShareFiles();
 	const copy = mounted && canCopyImage();
@@ -146,8 +153,23 @@ export function CardEditor({
 					credits={settings.credits}
 					art={art}
 					lookOptions={settings}
+					focus={lineCount > 1 ? settings.focus : null}
+					onLineClick={
+						canHighlight
+							? (index) =>
+									onSettingsChange({
+										focus: index === settings.focus ? null : index,
+									})
+							: undefined
+					}
 					maxHeight={previewMaxHeight}
 				/>
+			)}
+
+			{canHighlight && !hasFocus && (
+				<p className="-mt-2 text-center text-xs text-muted">
+					Tap a line on the card to highlight it.
+				</p>
 			)}
 
 			{!readOnly && onSettingsChange && (

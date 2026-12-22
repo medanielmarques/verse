@@ -69,12 +69,11 @@ describe("selection helpers", () => {
 	});
 
 	it("groups consecutive lines and splits gaps", () => {
-		expect(selectedGroups(rows, [1, 2, 4, 6])).toEqual([
-			["One", "Two"],
-			["Three"],
-			["Five"],
-		]);
-		expect(selectedGroups(rows, [4, 5])).toEqual([["Three", "Four"]]);
+		const texts = (selected: number[]) =>
+			selectedGroups(rows, selected).map((group) => group.map((l) => l.text));
+		expect(texts([1, 2, 4, 6])).toEqual([["One", "Two"], ["Three"], ["Five"]]);
+		expect(texts([4, 5])).toEqual([["Three", "Four"]]);
+		expect(selectedGroups(rows, [4])).toEqual([[{ index: 4, text: "Three" }]]);
 	});
 
 	it("selects ranges and stanzas without labels", () => {

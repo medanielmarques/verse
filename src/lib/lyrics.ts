@@ -143,6 +143,11 @@ export function cardFileName(song: { trackName: string; artistName: string }) {
 	return `${base || "verse"}.png`;
 }
 
+export interface CardLine {
+	index: number;
+	text: string;
+}
+
 /**
  * Groups the selected lines by stanza so the card can leave a little air
  * between lines picked from different parts of the song.
@@ -150,9 +155,9 @@ export function cardFileName(song: { trackName: string; artistName: string }) {
 export function selectedGroups(
 	rows: LyricRow[],
 	selected: number[],
-): string[][] {
+): CardLine[][] {
 	const wanted = new Set(selected);
-	const groups: string[][] = [];
+	const groups: CardLine[][] = [];
 	let lastStanza: number | null = null;
 	let lastIndex: number | null = null;
 	for (const row of rows) {
@@ -166,8 +171,9 @@ export function selectedGroups(
 					other.index > (lastIndex as number) &&
 					other.index < row.index,
 			);
-		if (continues) groups[groups.length - 1].push(row.text);
-		else groups.push([row.text]);
+		const line = { index: row.index, text: row.text };
+		if (continues) groups[groups.length - 1].push(line);
+		else groups.push([line]);
 		lastStanza = row.stanza;
 		lastIndex = row.index;
 	}

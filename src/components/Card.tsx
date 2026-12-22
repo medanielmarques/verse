@@ -14,19 +14,27 @@ import {
 	type LookOptions,
 	resolveLook,
 } from "#/lib/card-styles";
+import type { CardLine } from "#/lib/lyrics";
 
 const useIsoLayoutEffect =
 	typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 export interface CardProps {
-	groups: string[][];
+	groups: CardLine[][];
 	song: { trackName: string; artistName: string };
 	style: CardStyle;
 	format: CardFormatId;
 	credits: boolean;
 	art: AlbumArt | null;
 	lookOptions?: LookOptions;
+	/** Index of the line that stands out while the others fade back. */
+	focus?: number | null;
+	/** Makes the lines clickable. */
+	onLineClick?: (index: number) => void;
 }
+
+/** Opacity of the other lines when one is highlighted. */
+const FADED = 0.5;
 
 /** Low enough that twelve long lines still fit a square card. */
 const MIN_FONT = 22;
@@ -52,7 +60,17 @@ function useFontsReady() {
  * space left after the credits, so short quotes read big and long ones still fit.
  */
 export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
-	{ groups, song, style, format, credits, art, lookOptions },
+	{
+		groups,
+		song,
+		style,
+		format,
+		credits,
+		art,
+		lookOptions,
+		focus,
+		onLineClick,
+	},
 	ref,
 ) {
 	const size = CARD_FORMATS[format];
@@ -68,7 +86,12 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
 	const padX = 88;
 	const padY = isStory ? 240 : 88;
 	const center = style.align === "center";
-	const text = groups.map((group) => group.join("\n")).join("\n\n");
+	const text = groups
+		.map((group) => group.map((line) => line.text).join("\n"))
+		.join("\n\n");
+	const hasFocus = groups.some((group) =>
+		group.some((line) => line.index === focus),
+	);
 
 	// Refit when the text, layout or loaded fonts change.
 	useIsoLayoutEffect(() => {
@@ -186,12 +209,41 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
 									gap: "0.5em",
 								}}
 							>
-								{group.map((line, j) => (
-									// biome-ignore lint/suspicious/noArrayIndexKey: lines can repeat within a group
-									<p key={j} style={{ margin: 0 }}>
-										{line}
-									</p>
-								))}
+								{group.map((line) => {
+									const opacity = hasFocus && line.index !== focus ? FADED : 1;
+									if (!onLineClick) {
+										return (
+											<p key={line.index} style={{ margin: 0, opacity }}>
+												{line.text}
+											</p>
+										);
+									}
+									return (
+										<button
+											key={line.index}
+											type="button"
+											aria-pressed={line.index === focus}
+											onClick={() => onLineClick(line.index)}
+											style={{
+												display: "block",
+												width: "100%",
+												margin: 0,
+												padding: 0,
+												border: 0,
+												background: "none",
+												color: "inherit",
+												font: "inherit",
+												letterSpacing: "inherit",
+												textAlign: "inherit",
+												textTransform: "inherit",
+												cursor: "pointer",
+												opacity,
+											}}
+										>
+											{line.text}
+										</button>
+									);
+								})}
 							</div>
 						))}
 					</div>

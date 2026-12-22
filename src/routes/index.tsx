@@ -18,6 +18,9 @@ import { useAlbumArt, useSong } from "#/lib/queries";
 
 export const Route = createFileRoute("/")({ component: App });
 
+/** Settings tied to one song, cleared when another one is picked. */
+const NEW_CARD = { lines: null, focus: null };
+
 function App() {
 	const [params, setParams] = useQueryStates(cardSearchParsers);
 	const queryClient = useQueryClient();
@@ -29,7 +32,7 @@ function App() {
 
 	function pickSong(song: LrclibSong) {
 		queryClient.setQueryData(["song", song.id], song);
-		setParams({ songId: song.id, lines: null }, { history: "push" });
+		setParams({ ...NEW_CARD, songId: song.id }, { history: "push" });
 		window.scrollTo({ top: 0 });
 	}
 
@@ -63,11 +66,20 @@ function App() {
 				format: params.format,
 				credits: params.credits,
 				blur: params.blur,
+				focus: params.focus,
 			}}
-			onLinesChange={(lines) => setParams({ lines })}
+			onLinesChange={(lines) =>
+				setParams((prev) => ({
+					lines,
+					focus:
+						prev.focus !== null && lines.includes(prev.focus)
+							? prev.focus
+							: null,
+				}))
+			}
 			onSettingsChange={(next) => setParams({ ...next, template: null })}
 			onBack={() =>
-				setParams({ songId: null, lines: null }, { history: "push" })
+				setParams({ ...NEW_CARD, songId: null }, { history: "push" })
 			}
 		/>
 	);

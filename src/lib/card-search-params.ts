@@ -29,6 +29,8 @@ export const cardSearchParsers = {
 	format: parseAsStringLiteral(CARD_FORMAT_IDS).withDefault("square"),
 	credits: parseAsBoolean.withDefault(true),
 	blur: parseAsStringLiteral(CARD_BLURS).withDefault("soft"),
+	/** Index of the highlighted line. */
+	focus: parseAsInteger,
 	/** Older links used ?template= for the card style. */
 	template: parseAsString,
 } as const;
@@ -47,6 +49,7 @@ export interface CardSettings {
 	format: CardFormatId;
 	credits: boolean;
 	blur: CardBlur;
+	focus: number | null;
 }
 
 function cardQuery(settings: Omit<CardSettings, "songId">) {
@@ -55,6 +58,9 @@ function cardQuery(settings: Omit<CardSettings, "songId">) {
 	if (settings.style !== "paper") search.set("style", settings.style);
 	if (settings.format !== "square") search.set("format", settings.format);
 	if (!settings.credits) search.set("credits", "false");
+	if (settings.focus !== null && settings.lines.includes(settings.focus)) {
+		search.set("focus", String(settings.focus));
+	}
 	if (settings.style === "album" && settings.blur !== "soft") {
 		search.set("blur", settings.blur);
 	}
