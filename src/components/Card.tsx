@@ -11,6 +11,7 @@ import {
 	type CardFormatId,
 	type CardStyle,
 	FONT_STACKS,
+	type LookOptions,
 	resolveLook,
 } from "#/lib/card-styles";
 
@@ -24,6 +25,7 @@ export interface CardProps {
 	format: CardFormatId;
 	credits: boolean;
 	art: AlbumArt | null;
+	lookOptions?: LookOptions;
 }
 
 /** Low enough that twelve long lines still fit a square card. */
@@ -50,11 +52,12 @@ function useFontsReady() {
  * space left after the credits, so short quotes read big and long ones still fit.
  */
 export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
-	{ groups, song, style, format, credits, art },
+	{ groups, song, style, format, credits, art, lookOptions },
 	ref,
 ) {
 	const size = CARD_FORMATS[format];
-	const look = resolveLook(style, art);
+	const look = resolveLook(style, art, lookOptions);
+	const [scrimTop, scrimBottom] = look.scrim ?? [0.38, 0.55];
 	const boxRef = useRef<HTMLDivElement>(null);
 	const textRef = useRef<HTMLDivElement>(null);
 	const fontsReady = useFontsReady();
@@ -131,8 +134,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
 						style={{
 							position: "absolute",
 							inset: 0,
-							background:
-								"linear-gradient(180deg, rgba(0,0,0,0.38) 0%, rgba(0,0,0,0.55) 100%)",
+							background: `linear-gradient(180deg, rgba(0,0,0,${scrimTop}) 0%, rgba(0,0,0,${scrimBottom}) 100%)`,
 						}}
 					/>
 				</>

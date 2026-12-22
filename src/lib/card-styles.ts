@@ -117,6 +117,15 @@ export const CARD_FORMAT_IDS = Object.keys(CARD_FORMATS) as [
 	...CardFormatId[],
 ];
 
+export const CARD_BLURS = ["soft", "strong"] as const;
+export type CardBlur = (typeof CARD_BLURS)[number];
+
+/** Choices that only apply to some styles. */
+export interface LookOptions {
+	/** Album style: how much of the cover stays recognizable. */
+	blur?: CardBlur;
+}
+
 /** Maps style names used by older share links to the current ones. */
 const LEGACY_STYLES: Record<string, CardStyleId> = {
 	minimal: "paper",
@@ -136,6 +145,8 @@ export interface CardLook {
 	muted: string;
 	/** Album art drawn behind a dark scrim. */
 	backdrop?: string;
+	/** Scrim opacity at the top and bottom of the backdrop. */
+	scrim?: [number, number];
 }
 
 type Rgb = [number, number, number];
@@ -183,13 +194,24 @@ export function tintFromColor(color: Rgb | null): CardLook {
 	return { background, text, muted: withAlpha(text, 0.72) };
 }
 
-export function resolveLook(style: CardStyle, art: AlbumArt | null): CardLook {
+/** Darkens bright covers more, so white text stays readable on them. */
+export function scrimFor(brightness: number): [number, number] {
+	const needed = brightness > 0 ? 1 - 0.42 / brightness : 0;
+	return [Math.max(0.38, needed), Math.max(0.55, needed)];
+}
+
+export function resolveLook(
+	style: CardStyle,
+	art: AlbumArt | null,
+	{ blur = "soft" }: LookOptions = {},
+): CardLook {
 	if (style.id === "album") {
 		return {
 			background: "#1C1917",
 			text: "#FFFFFF",
 			muted: "#FFFFFFB8",
-			backdrop: art?.blurred,
+			backdrop: art?.blurred[blur],
+			scrim: scrimFor(art?.brightness ?? 0),
 		};
 	}
 	if (style.id === "tint") return tintFromColor(art?.color ?? null);

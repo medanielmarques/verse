@@ -1,8 +1,10 @@
 export interface AlbumArt {
 	/** Square cover as a data URL, safe to embed in exported images. */
 	cover: string;
-	/** Heavily blurred cover for full bleed backgrounds. */
-	blurred: string;
+	/** Blurred covers for full bleed backgrounds. */
+	blurred: { soft: string; strong: string };
+	/** How bright the lightest parts of the cover are, from 0 to 1. */
+	brightness: number;
 	/** A representative color picked from the cover. */
 	color: [number, number, number];
 }
@@ -53,6 +55,42 @@ function pickColor(ctx: CanvasRenderingContext2D, size: number) {
 	];
 }
 
+/** Brightness that 90% of the pixels stay under, so small glints don't count. */
+function pickBrightness(ctx: CanvasRenderingContext2D, size: number) {
+	const { data } = ctx.getImageData(0, 0, size, size);
+	const values: number[] = [];
+	for (let i = 0; i < data.length; i += 4) {
+		values.push(
+			(0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]) / 255,
+		);
+	}
+	values.sort((a, b) => a - b);
+	return values[Math.floor(values.length * 0.9)];
+}
+
+function resized(source: CanvasImageSource, size: number, bleed = 0) {
+	const canvas = document.createElement("canvas");
+	canvas.width = size;
+	canvas.height = size;
+	const ctx = canvas.getContext("2d");
+	if (!ctx) throw new Error("Canvas unavailable");
+	ctx.imageSmoothingEnabled = true;
+	ctx.imageSmoothingQuality = "high";
+	ctx.drawImage(source, -bleed, -bleed, size + bleed * 2, size + bleed * 2);
+	return canvas;
+}
+
+/**
+ * Shrinks the cover and scales it back up, which blurs in every browser,
+ * including ones without canvas filter support. A smaller `detail` blurs more.
+ */
+function blurCover(bitmap: ImageBitmap, detail: number) {
+	let canvas = resized(bitmap, detail);
+	// Doubling in steps keeps the blur smooth instead of blocky.
+	while (canvas.width * 2 < 540) canvas = resized(canvas, canvas.width * 2);
+	return resized(canvas, 540, 40).toDataURL("image/jpeg", 0.88);
+}
+
 async function processImage(blob: Blob): Promise<AlbumArt> {
 	const bitmap = await createImageBitmap(blob);
 
@@ -69,25 +107,17 @@ async function processImage(blob: Blob): Promise<AlbumArt> {
 	sampleCtx.drawImage(bitmap, 0, 0, 24, 24);
 	const color = pickColor(sampleCtx, 24);
 
-	// Upscaling a tiny copy gives a soft blur in every browser, including
-	// ones without canvas filter support.
-	const blurred = document.createElement("canvas");
-	blurred.width = 540;
-	blurred.height = 540;
-	const blurCtx = blurred.getContext("2d");
-	if (!blurCtx) throw new Error("Canvas unavailable");
-	const tiny = document.createElement("canvas");
-	tiny.width = 12;
-	tiny.height = 12;
-	tiny.getContext("2d")?.drawImage(bitmap, 0, 0, 12, 12);
-	blurCtx.imageSmoothingEnabled = true;
-	blurCtx.imageSmoothingQuality = "high";
-	blurCtx.drawImage(tiny, -40, -40, 620, 620);
+	const brightness = pickBrightness(sampleCtx, 24);
+	const blurred = {
+		soft: blurCover(bitmap, 40),
+		strong: blurCover(bitmap, 12),
+	};
 	bitmap.close();
 
 	return {
 		cover: cover.toDataURL("image/jpeg", 0.9),
-		blurred: blurred.toDataURL("image/jpeg", 0.85),
+		blurred,
+		brightness,
 		color,
 	};
 }

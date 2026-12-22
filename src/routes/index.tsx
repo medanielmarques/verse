@@ -62,6 +62,7 @@ function App() {
 				style: effectiveStyle(params),
 				format: params.format,
 				credits: params.credits,
+				blur: params.blur,
 			}}
 			onLinesChange={(lines) => setParams({ lines })}
 			onSettingsChange={(next) => setParams({ ...next, template: null })}

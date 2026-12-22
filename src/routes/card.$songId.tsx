@@ -33,7 +33,7 @@ function CardRoute() {
 	const { songId: songIdParam } = Route.useParams();
 	const songId = Number.parseInt(songIdParam, 10);
 	const [params] = useQueryStates(cardSearchParsers);
-	const { lines, format, credits } = params;
+	const { lines, format, credits, blur } = params;
 	const style = effectiveStyle(params);
 	const valid = Number.isFinite(songId);
 	const { data: song, isLoading, isError } = useSong(valid ? songId : null);
@@ -62,12 +62,12 @@ function CardRoute() {
 				song={song}
 				groups={groups}
 				art={art ?? null}
-				settings={{ style, format, credits }}
+				settings={{ style, format, credits, blur }}
 				previewMaxHeight={Math.max(320, viewport - 260)}
 				readOnly
 			/>
 			<a
-				href={buildEditUrl({ songId, lines, style, format, credits })}
+				href={buildEditUrl({ songId, lines, style, format, credits, blur })}
 				className="text-center text-sm text-muted underline-offset-4 hover:text-ink hover:underline"
 			>
 				Edit this card or make your own

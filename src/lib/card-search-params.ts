@@ -7,7 +7,9 @@ import {
 	parseAsStringLiteral,
 } from "nuqs";
 import {
+	CARD_BLURS,
 	CARD_FORMAT_IDS,
+	type CardBlur,
 	type CardFormatId,
 	type CardStyleId,
 	getCardStyle,
@@ -26,6 +28,7 @@ export const cardSearchParsers = {
 	style: parseAsStyle.withDefault("paper"),
 	format: parseAsStringLiteral(CARD_FORMAT_IDS).withDefault("square"),
 	credits: parseAsBoolean.withDefault(true),
+	blur: parseAsStringLiteral(CARD_BLURS).withDefault("soft"),
 	/** Older links used ?template= for the card style. */
 	template: parseAsString,
 } as const;
@@ -43,6 +46,7 @@ export interface CardSettings {
 	style: CardStyleId;
 	format: CardFormatId;
 	credits: boolean;
+	blur: CardBlur;
 }
 
 function cardQuery(settings: Omit<CardSettings, "songId">) {
@@ -51,6 +55,9 @@ function cardQuery(settings: Omit<CardSettings, "songId">) {
 	if (settings.style !== "paper") search.set("style", settings.style);
 	if (settings.format !== "square") search.set("format", settings.format);
 	if (!settings.credits) search.set("credits", "false");
+	if (settings.style === "album" && settings.blur !== "soft") {
+		search.set("blur", settings.blur);
+	}
 	return search;
 }
 

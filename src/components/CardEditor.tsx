@@ -4,8 +4,10 @@ import { ScaledCard } from "#/components/ScaledCard";
 import { toast } from "#/components/Toast";
 import type { AlbumArt } from "#/lib/album-art";
 import {
+	CARD_BLURS,
 	CARD_FORMATS,
 	CARD_STYLES,
+	type CardBlur,
 	type CardFormatId,
 	type CardStyleId,
 	FONT_STACKS,
@@ -27,6 +29,7 @@ export interface EditorSettings {
 	style: CardStyleId;
 	format: CardFormatId;
 	credits: boolean;
+	blur: CardBlur;
 }
 
 interface CardEditorProps {
@@ -142,6 +145,7 @@ export function CardEditor({
 					format={settings.format}
 					credits={settings.credits}
 					art={art}
+					lookOptions={settings}
 					maxHeight={previewMaxHeight}
 				/>
 			)}
@@ -151,7 +155,7 @@ export function CardEditor({
 					<fieldset className="m-0 grid min-w-0 grid-cols-5 gap-2 border-0 p-0">
 						<legend className="sr-only">Card style</legend>
 						{CARD_STYLES.map((option) => {
-							const look = resolveLook(option, art);
+							const look = resolveLook(option, art, settings);
 							const selected = option.id === settings.style;
 							return (
 								<button
@@ -194,6 +198,35 @@ export function CardEditor({
 							);
 						})}
 					</fieldset>
+
+					{settings.style === "album" && art && (
+						<fieldset className="m-0 flex min-w-0 items-center justify-between gap-3 border-0 p-0">
+							<legend className="sr-only">Cover blur</legend>
+							<span aria-hidden className="text-sm text-muted">
+								Cover blur
+							</span>
+							<div className="grid grid-cols-2 rounded-lg bg-hover p-1">
+								{CARD_BLURS.map((blur) => {
+									const selected = blur === settings.blur;
+									return (
+										<button
+											key={blur}
+											type="button"
+											aria-pressed={selected}
+											onClick={() => onSettingsChange({ blur })}
+											className={`cursor-pointer rounded-md px-4 py-1 text-sm capitalize transition-colors ${
+												selected
+													? "bg-surface font-medium text-ink shadow-sm"
+													: "text-muted hover:text-ink"
+											}`}
+										>
+											{blur}
+										</button>
+									);
+								})}
+							</div>
+						</fieldset>
+					)}
 
 					<div className="flex items-center gap-3">
 						<fieldset className="m-0 grid min-w-0 flex-1 grid-cols-3 rounded-lg border-0 bg-hover p-1">
