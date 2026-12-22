@@ -14,7 +14,7 @@ import {
 } from "#/lib/card-search-params";
 import { useMediaQuery, useMounted, useViewportHeight } from "#/lib/hooks";
 import type { LrclibSong } from "#/lib/lrclib";
-import { parseLyrics, selectedGroups } from "#/lib/lyrics";
+import { maxCardCount, parseLyrics, selectedGroups } from "#/lib/lyrics";
 import { useAlbumArt, useSong } from "#/lib/queries";
 import { rememberSong } from "#/lib/recent-songs";
 
@@ -181,6 +181,14 @@ function SongView({
 		? buildCardShareUrl({ songId, lines, ...settings })
 		: undefined;
 
+	// Space the sticky panel needs besides the preview, so Download stays visible.
+	const extraRows = [
+		maxCardCount(lines.length) > 1,
+		settings.style === "album" || settings.style === "tint",
+		settings.cards > 1,
+	].filter(Boolean).length;
+	const controlsHeight = 345 + extraRows * 52;
+
 	const editor = (maxHeight: number) => (
 		<CardEditor
 			song={song}
@@ -263,7 +271,7 @@ function SongView({
 				{isDesktop && (
 					<aside className="hidden lg:block">
 						<div className="sticky top-20">
-							{editor(Math.max(280, Math.min(560, viewport - 300)))}
+							{editor(Math.max(280, Math.min(560, viewport - controlsHeight)))}
 						</div>
 					</aside>
 				)}
