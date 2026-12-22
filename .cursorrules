@@ -5,3 +5,5 @@
 - **Lint/format**: Biome (tabs, double quotes)
 - **Imports**: use `#/` alias for `./src/*`
 - copy always in english
+- small, specific commits: one fix, feature or chore per commit
+- local servers always use the 3400 port family (3400, 3401...), never 3000
