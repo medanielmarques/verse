@@ -57,6 +57,9 @@ interface CardEditorProps {
 	readOnly?: boolean;
 }
 
+/** Below this size (on a 1080px card) text gets hard to read on a phone. */
+const SMALL_TEXT = 38;
+
 type Busy = "download" | "copy" | "share" | null;
 
 export function CardEditor({
@@ -89,6 +92,8 @@ export function CardEditor({
 	const page = Math.min(currentPage, cardCount - 1);
 	// Split cards share the smallest size so they look like one set.
 	const textSize = Math.min(...cards.map((_, i) => fits[i] ?? 72));
+	const cramped =
+		editable && !empty && textSize / (style.scale ?? 1) < SMALL_TEXT;
 	const mounted = useMounted();
 	const share = mounted && canShareFiles();
 	const copy = mounted && canCopyImage();
@@ -207,7 +212,29 @@ export function CardEditor({
 				/>
 			)}
 
-			{canHighlight && !hasFocus && (
+			{cramped && (
+				<div className="-mt-1 flex flex-wrap items-center justify-center gap-2 text-center text-xs text-muted">
+					<span>That's a lot of text for this size.</span>
+					{settings.format === "square" && (
+						<SuggestionButton
+							onClick={() => onSettingsChange({ format: "portrait" })}
+						>
+							Use Post
+						</SuggestionButton>
+					)}
+					{cardCount < maxCards && (
+						<SuggestionButton
+							onClick={() =>
+								onSettingsChange({ cards: (cardCount + 1) as CardCount })
+							}
+						>
+							Split into {cardCount + 1} cards
+						</SuggestionButton>
+					)}
+				</div>
+			)}
+
+			{canHighlight && !hasFocus && !cramped && (
 				<p className="-mt-2 text-center text-xs text-muted">
 					Tap a line on the card to highlight it.
 				</p>
@@ -413,6 +440,24 @@ export function CardEditor({
 				)}
 			</div>
 		</div>
+	);
+}
+
+function SuggestionButton({
+	onClick,
+	children,
+}: {
+	onClick: () => void;
+	children: React.ReactNode;
+}) {
+	return (
+		<button
+			type="button"
+			onClick={onClick}
+			className="cursor-pointer rounded-full border border-line bg-surface px-2.5 py-1 font-medium text-ink transition-colors hover:bg-hover"
+		>
+			{children}
+		</button>
 	);
 }
 
